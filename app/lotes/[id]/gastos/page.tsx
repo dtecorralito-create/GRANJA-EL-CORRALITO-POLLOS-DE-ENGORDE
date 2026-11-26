@@ -9,7 +9,7 @@ import { IdOperacion } from "@/components/ui/IdOperacion";
 
 const usd = (monto: number) => new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" }).format(monto);
 
-export default async function Gastos({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; id_operacion?: string }> }) {
+export default async function Gastos({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; mensaje?: string; id_operacion?: string }> }) {
   const { supabase } = await exigirUsuario("admin");
   const { id } = await params;
   const query = await searchParams;
@@ -21,6 +21,7 @@ export default async function Gastos({ params, searchParams }: { params: Promise
   return <main className="panel"><CabeceraFormulario titulo="Gastos del lote" detalle={loteId} />
     <p><Link href={`/lotes/${encodeURIComponent(id)}/ventas`}>← Volver a ventas</Link></p>
     {query.error && <Aviso>{query.error}</Aviso>}
+    {query.mensaje && <Aviso tipo="exito">{query.mensaje}</Aviso>}
     <Tarjeta><h2>Registrar gasto</h2><form action={guardarGasto} className="rejilla-formulario"><input type="hidden" name="id_lote" value={loteId} /><IdOperacion valor={query.id_operacion ?? crypto.randomUUID()} />
       <Chips etiqueta="Categoría" name="categoria" opciones={CATEGORIAS_GASTO} />
       <Campo etiqueta="Descripción"><input name="descripcion" /></Campo>

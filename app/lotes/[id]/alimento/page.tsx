@@ -9,7 +9,7 @@ import { IdOperacion } from "@/components/ui/IdOperacion";
 import { Aviso } from "@/components/ui";
 
 const lbAG = (lb: number) => `${lb.toFixed(2)} lb (${(lb * 453.59237).toFixed(0)} g)`;
-export default async function PaginaAlimento({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; id_operacion?: string }> }) {
+export default async function PaginaAlimento({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; mensaje?: string; id_operacion?: string }> }) {
   const { id } = await params;
   const query = await searchParams;
   const { perfil, supabase } = await exigirUsuario();
@@ -28,6 +28,7 @@ export default async function PaginaAlimento({ params, searchParams }: { params:
   return <main className="contenido">
     <CabeceraFormulario titulo="Alimento del lote" detalle={`${id} · día ${edad} · ${aves} aves vivas`} tema="alimento" />
     {query.error && <Aviso>{query.error}</Aviso>}
+    {query.mensaje && <Aviso tipo="exito">{query.mensaje}</Aviso>}
     <Tarjeta><h2>¿Cuánto darles hoy?</h2><p>{recomendacion.gramosPorAve.toFixed(1)} g por pollo según la curva</p><p><strong>{lbAG(recomendacion.totalLb)}</strong> · {recomendacion.bultos.toFixed(2)} bultos de 100 lb</p></Tarjeta>
     {lote.estado === "Activo" && <Tarjeta><h2>Registrar entrega</h2><form action={registrarEntrega} className="rejilla-formulario">
       <input type="hidden" name="id_lote" value={id} /><IdOperacion valor={query.id_operacion ?? randomUUID()} />

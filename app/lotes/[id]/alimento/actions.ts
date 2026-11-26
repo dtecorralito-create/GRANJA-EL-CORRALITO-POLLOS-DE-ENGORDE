@@ -16,6 +16,7 @@ export async function registrarEntrega(formData: FormData) {
     tipo_alimento: String(formData.get("tipo_alimento")), cantidad_lb, costo_lb,
     obs: String(formData.get("obs") || "") || null, id_operacion: String(formData.get("id_operacion")),
   });
+  if (error?.code === "23505") redirect(`/lotes/${encodeURIComponent(id_lote)}/alimento?mensaje=${encodeURIComponent("Ya estaba registrado")}`);
   if (error) redirect(`/lotes/${encodeURIComponent(id_lote)}/alimento?error=${encodeURIComponent(error.message)}&id_operacion=${encodeURIComponent(String(formData.get("id_operacion") ?? ""))}`);
   revalidatePath(`/lotes/${id_lote}/alimento`);
 }

@@ -22,6 +22,7 @@ export async function guardarGasto(formData: FormData) {
     estado: String(formData.get("estado") ?? "Pagado"),
     id_operacion: String(formData.get("id_operacion") ?? ""),
   });
+  if (error?.code === "23505") redirect(`/lotes/${encodeURIComponent(idLote)}/gastos?mensaje=${encodeURIComponent("Ya estaba registrado")}`);
   if (error) redirect(`/lotes/${encodeURIComponent(idLote)}/gastos?error=${encodeURIComponent(error.message)}&id_operacion=${encodeURIComponent(String(formData.get("id_operacion") ?? ""))}`);
   revalidatePath(`/lotes/${encodeURIComponent(idLote)}/gastos`);
 }
