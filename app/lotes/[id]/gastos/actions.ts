@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { exigirUsuario } from "@/lib/auth";
 import { CATEGORIAS_GASTO } from "@/lib/ventas";
+import { redirect } from "next/navigation";
 
 export async function guardarGasto(formData: FormData) {
   const { supabase } = await exigirUsuario("admin");
@@ -21,6 +22,6 @@ export async function guardarGasto(formData: FormData) {
     estado: String(formData.get("estado") ?? "Pagado"),
     id_operacion: String(formData.get("id_operacion") ?? ""),
   });
-  if (error) throw new Error(error.message);
+  if (error) redirect(`/lotes/${encodeURIComponent(idLote)}/gastos?error=${encodeURIComponent(error.message)}&id_operacion=${encodeURIComponent(String(formData.get("id_operacion") ?? ""))}`);
   revalidatePath(`/lotes/${encodeURIComponent(idLote)}/gastos`);
 }

@@ -76,6 +76,17 @@ describe("edad y etapas (N = 45)", () => {
       ["Engorde", 22, 40],
       ["Finalizador", 41, 45],
     ]));
+  it("usa umbrales de etapa configurables", () => {
+    const parametros = { preinicialHasta: 5, inicialHasta: 18, diasFinalizador: 7, diasObjetivoDefault: 45 };
+    expect(etapaDeDia(6, 45, parametros)).toBe("Inicial");
+    expect(etapaDeDia(39, 45, parametros)).toBe("Finalizador");
+    expect(etapas(45, parametros)).toEqual([
+      { etapa: "Preinicial", desde: 1, hasta: 5 },
+      { etapa: "Inicial", desde: 6, hasta: 18 },
+      { etapa: "Engorde", desde: 19, hasta: 38 },
+      { etapa: "Finalizador", desde: 39, hasta: 45 },
+    ]);
+  });
 });
 
 describe("tarjeta del lote", () => {

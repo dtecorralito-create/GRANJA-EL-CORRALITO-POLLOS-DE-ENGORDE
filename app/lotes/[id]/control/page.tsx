@@ -5,6 +5,7 @@ import { hoyGranja } from "@/lib/lotes";
 import { analisisDiario, biomasa, diasProyectados, edadOperacion, estadoDesviacionPeso, estado, gdp, referencia, resumenMortalidad } from "@/lib/operacion-diaria";
 import { Aviso, Boton, CabeceraFormulario, Campo, CampoNumero, Chips, Contador, Navegacion, Pestanas, Semaforo, Tarjeta, EstadoVacio } from "@/components/ui";
 import { borrarBaja, guardarBajas, guardarDiario, guardarPeso } from "./actions";
+import { IdOperacion } from "@/components/ui/IdOperacion";
 
 const MOTIVOS = ["Problemas respiratorios", "Diarrea / digestivo", "Calor", "Frío", "Amontonamiento / asfixia", "Aplastamiento", "Deshidratación", "Desnutrición", "Problema de patas", "Infarto / ascitis", "Malformación", "Accidente", "Depredador", "Otra causa"] as const;
 const TIPOS = ["Preiniciador", "Iniciador", "Crecimiento", "Engorde", "Finalizador"] as const;
@@ -34,7 +35,7 @@ export default async function ControlLote({ params, searchParams }: { params: Pr
   const mortalidad = resumenMortalidad(bajas ?? [], Number(lote.aves_iniciales));
   return <><main className="panel panel-formulario"><CabeceraFormulario titulo={`Control · ${id}`} detalle={`${lote.genetica} · día ${edadHoy} · ${vivas.toLocaleString("es-EC")} aves vivas`} tema="mortalidad" />
     <Pestanas activa="Control" enlaces={[{ nombre: "Ficha", href: `/lotes/${encodeURIComponent(id)}` }, { nombre: "Control", href: `/lotes/${encodeURIComponent(id)}/control` }, { nombre: "Alimento", href: `/lotes/${encodeURIComponent(id)}/alimento` }, { nombre: "Resumen", href: `/lotes/${encodeURIComponent(id)}/resumen` }, { nombre: "Ventas", href: `/lotes/${encodeURIComponent(id)}/ventas` }, { nombre: "Gastos", href: `/lotes/${encodeURIComponent(id)}/gastos` }]} />
-    {query.error && <Aviso>{query.error}</Aviso>}{query.guardado && <Aviso tipo="exito">{query.guardado === "repetido" ? "Ya estaba registrado." : "Registro guardado correctamente."}</Aviso>}
+    {query.error && <Aviso>{query.error}</Aviso>}{query.guardado && <Aviso tipo="exito">{query.guardado === "repetido" ? "Ya estaba registrado" : "Registro guardado correctamente."}</Aviso>}
     <div className="rejilla-tarjetas">
       <Tarjeta><h2>Registro diario</h2><form action={guardarDiario} className="rejilla-formulario"><input type="hidden" name="id_lote" value={id} />
         <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={hoy} max={hoy} required /></Campo><CampoNumero etiqueta="Consumo total" unidad="lb o g" name="consumo" type="number" min="0" step="any" />
@@ -42,8 +43,8 @@ export default async function ControlLote({ params, searchParams }: { params: Pr
         <CampoNumero etiqueta="Agua" unidad="L" name="agua" type="number" min="0" step="any" /><CampoNumero etiqueta="Temperatura mínima" unidad="°C" name="temp_min" type="number" min="0" max="50" step="any" /><CampoNumero etiqueta="Temperatura máxima" unidad="°C" name="temp_max" type="number" min="0" max="50" step="any" />
         <div className="campo-completo"><Campo etiqueta="Observación"><textarea name="obs" /></Campo></div><div className="campo-completo"><Boton type="submit">Guardar día</Boton></div>
       </form></Tarjeta>
-      <Tarjeta><h2>Registrar bajas</h2><form action={guardarBajas} className="rejilla-formulario"><input type="hidden" name="id_lote" value={id} /><input type="hidden" name="id_operacion" value={randomUUID()} />
-        <input type="hidden" name="id_operacion" value={query.id_operacion ?? randomUUID()} /><Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={hoy} max={hoy} required /></Campo><Contador etiqueta="Cantidad de aves" name="cantidad" inicial={1} max={vivas} resultado={(cantidad) => `Quedarán ${Math.max(0, vivas - cantidad)} vivas`} />
+      <Tarjeta><h2>Registrar bajas</h2><form action={guardarBajas} className="rejilla-formulario"><input type="hidden" name="id_lote" value={id} /><IdOperacion valor={query.id_operacion ?? randomUUID()} />
+        <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={hoy} max={hoy} required /></Campo><Contador etiqueta="Cantidad de aves" name="cantidad" inicial={1} max={vivas} resultado={(cantidad) => `Quedarán ${Math.max(0, vivas - cantidad)} vivas`} />
         <div className="campo-completo"><Chips etiqueta="Motivo" name="motivo" opciones={MOTIVOS} /></div><div className="campo-completo"><Campo etiqueta="Peso por ave (opcional, lb o g; separados por comas)"><input name="pesos" inputMode="decimal" placeholder="Ej.: 1.2, 1.1" /></Campo></div><div className="campo-completo"><Chips etiqueta="Unidad de los pesos" name="unidad" opciones={["lb", "g"]} /></div>
         <div className="campo-completo"><Campo etiqueta="Observación"><textarea name="obs" /></Campo></div><div className="campo-completo"><Boton type="submit">Registrar bajas</Boton></div>
       </form></Tarjeta>
