@@ -1,0 +1,38 @@
+﻿"use client";
+import Link from "next/link";
+import type { ReactNode, ButtonHTMLAttributes } from "react";
+
+type BotonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variante?: "primario" | "secundario" | "peligro" };
+export function Boton({ variante = "primario", className = "", ...props }: BotonProps) {
+  return <button className={`boton boton-${variante} ${className}`} {...props} />;
+}
+export function Campo({ etiqueta, ayuda, error, children }: { etiqueta: string; ayuda?: string; error?: string; children: ReactNode }) {
+  return <label className="campo"><span>{etiqueta}</span>{children}{ayuda && <small>{ayuda}</small>}{error && <small className="texto-error">{error}</small>}</label>;
+}
+export function CampoNumero({ etiqueta, unidad, ...props }: { etiqueta: string; unidad: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return <label className="campo"><span>{etiqueta}</span><span className="campo-unidad"><input inputMode="decimal" {...props} /><span>{unidad}</span></span></label>;
+}
+export function Chips({ etiqueta, opciones, name, valor }: { etiqueta: string; opciones: readonly string[]; name: string; valor?: string }) {
+  return <fieldset className="grupo-chips"><legend>{etiqueta}</legend><div className="chips">{opciones.map((opcion, i) => <label className="chip-opcion" key={opcion}><input type="radio" name={name} value={opcion} defaultChecked={valor ? valor === opcion : i === 0} required /><span>{opcion}</span></label>)}</div></fieldset>;
+}
+export function Contador({ etiqueta, name, inicial = 0 }: { etiqueta: string; name: string; inicial?: number }) {
+  return <label className="campo">{etiqueta}<span className="contador"><button type="button" aria-label={`Disminuir ${etiqueta}`} onClick={(e) => { const input = e.currentTarget.parentElement?.querySelector('input'); if (input) input.stepDown(); }}>−</button><input type="number" name={name} defaultValue={inicial} min="0" inputMode="numeric" /><button type="button" aria-label={`Aumentar ${etiqueta}`} onClick={(e) => { const input = e.currentTarget.parentElement?.querySelector('input'); if (input) input.stepUp(); }}>+</button></span></label>;
+}
+export function Tarjeta({ children, className = "" }: { children: ReactNode; className?: string }) { return <section className={`tarjeta ${className}`}>{children}</section>; }
+export function CabeceraFormulario({ titulo, detalle, tema = "lotes" }: { titulo: string; detalle?: string; tema?: "lotes" | "mortalidad" | "ventas" | "alimento" }) { return <header className={`cabecera-formulario tema-${tema}`}><span>Granja El Corralito</span><h1>{titulo}</h1>{detalle && <p>{detalle}</p>}</header>; }
+export function Pestanas({ activa }: { activa: "Activos" | "Cerrados" }) { return <nav className="pestanas" aria-label="Estado de lotes"><Link aria-current={activa === "Activos" ? "page" : undefined} className={activa === "Activos" ? "activa" : ""} href="/">Activos</Link><Link aria-current={activa === "Cerrados" ? "page" : undefined} className={activa === "Cerrados" ? "activa" : ""} href="/?ver=cerrados">Cerrados</Link></nav>; }
+const rutas = [{ nombre: "Inicio", href: "/", icono: "⌂" }, { nombre: "Lotes", href: "/", icono: "▦" }, { nombre: "Control", href: "#", icono: "✓" }, { nombre: "Ventas", href: "#", icono: "$" }, { nombre: "Más", href: "/usuarios", icono: "···" }];
+export function BarraInferior({ actual = "Inicio" }: { actual?: string }) {
+  return <nav className="barra-inferior" aria-label="Navegación principal">{rutas.map((ruta) => ruta.href === "#" ? <span className="nav-deshabilitado" aria-disabled="true" title="Próximamente" key={ruta.nombre}><b>{ruta.icono}</b>{ruta.nombre}</span> : <Link key={ruta.nombre} href={ruta.href} className={actual === ruta.nombre ? "activa" : ""}><b>{ruta.icono}</b>{ruta.nombre}</Link>)}</nav>;
+}
+export function MenuEscritorio({ actual = "Inicio" }: { actual?: string }) {
+  return <nav className="menu-escritorio" aria-label="Navegación principal">{rutas.map((ruta) => ruta.href === "#" ? <span aria-disabled="true" key={ruta.nombre}>{ruta.nombre} <small>Próximamente</small></span> : <Link key={ruta.nombre} href={ruta.href} className={actual === ruta.nombre ? "activa" : ""}>{ruta.nombre}</Link>)}</nav>;
+}
+export function Navegacion({ actual = "Inicio" }: { actual?: string }) {
+  return <><BarraInferior actual={actual} /><MenuEscritorio actual={actual} /></>;
+}export function Semaforo({ estado = "Bien" }: { estado?: "Bien" | "Atención" | "Mal" }) { return <span className={`semaforo semaforo-${estado.toLowerCase()}`}><b aria-hidden="true">{estado === "Bien" ? "✓" : estado === "Mal" ? "!" : "◷"}</b> {estado}</span>; }
+export function EstadoVacio({ titulo, detalle }: { titulo: string; detalle: string }) { return <div className="estado-vacio"><span aria-hidden="true">🐣</span><h2>{titulo}</h2><p>{detalle}</p></div>; }
+export function Aviso({ children, tipo = "error" }: { children: ReactNode; tipo?: "error" | "exito" }) { return <p className={`aviso aviso-${tipo}`} role="alert">{children}</p>; }
+export function BarraProgresoEtapas({ tramos, dia, diasObjetivo }: { tramos: { etapa: string; desde: number; hasta: number }[]; dia: number; diasObjetivo: number }) { const colores = ["#5278ad", "#287a5b", "#bd851c", "#a94f39"]; return <div className="progreso-etapas"><div className="progreso-tramos" role="img" aria-label={`Avance: día ${dia} de ${diasObjetivo}`} title={`Día ${dia} de ${diasObjetivo}`}>{tramos.map((t, i) => <span key={t.etapa} style={{ width: `${Math.max(0, (t.hasta - t.desde + 1) / diasObjetivo * 100)}%`, background: colores[i] }} />)}<i style={{ left: `${Math.min(100, dia / diasObjetivo * 100)}%` }} /></div><div className="progreso-leyenda">{tramos.map((t, i) => <span key={t.etapa}><i style={{ background: colores[i] }} />{t.etapa}</span>)}</div></div>; }
+
+
