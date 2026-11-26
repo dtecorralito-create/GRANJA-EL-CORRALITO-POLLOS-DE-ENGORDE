@@ -3,8 +3,8 @@ import type { Lote } from "@/lib/lotes";
 import { BarraProgresoEtapas } from "@/components/ui";
 import Link from "next/link";
 
-export function TarjetaLote({ lote, hoy, grande = false }: { lote: Lote; hoy: string; grande?: boolean }) {
-  const t = tarjetaLote(lote, hoy);
+export function TarjetaLote({ lote, hoy, grande = false, conteos = { bajas: 0, vendidas: 0 } }: { lote: Lote; hoy: string; grande?: boolean; conteos?: { bajas: number; vendidas: number } }) {
+  const t = tarjetaLote(lote, hoy, conteos);
   return <article className="tarjeta tarjeta-lote">
     <div className="encabezado-pagina"><div><h2><Link href={`/lotes/${encodeURIComponent(lote.id_lote)}`}>{lote.id_lote}</Link></h2><p>{lote.genetica}</p></div><span className="estado-etiqueta">● {lote.estado}</span></div>
     <div><strong className="kpi-grande">Día {t.dia} de {t.diasObjetivo}</strong><p>Etapa: {t.etapa} · faltan {t.faltan} días</p></div>
