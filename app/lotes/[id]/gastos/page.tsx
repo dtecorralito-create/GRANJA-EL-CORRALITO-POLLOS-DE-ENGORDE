@@ -3,14 +3,16 @@ import { notFound } from "next/navigation";
 import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja } from "@/lib/lotes";
 import { CATEGORIAS_GASTO } from "@/lib/ventas";
-import { Boton, CabeceraFormulario, Campo, CampoNumero, Chips, EstadoVacio, Tarjeta } from "@/components/ui";
+import { Aviso, Boton, CabeceraFormulario, Campo, CampoNumero, Chips, EstadoVacio, Tarjeta } from "@/components/ui";
 import { guardarGasto } from "./actions";
+import { IdOperacion } from "@/components/ui/IdOperacion";
 
 const usd = (monto: number) => new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" }).format(monto);
 
-export default async function Gastos({ params }: { params: Promise<{ id: string }> }) {
+export default async function Gastos({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; id_operacion?: string }> }) {
   const { supabase } = await exigirUsuario("admin");
   const { id } = await params;
+  const query = await searchParams;
   const loteId = decodeURIComponent(id);
   const { data: lote } = await supabase.from("lotes").select("id_lote").eq("id_lote", loteId).maybeSingle();
   if (!lote) notFound();
@@ -18,7 +20,8 @@ export default async function Gastos({ params }: { params: Promise<{ id: string 
   const totales = CATEGORIAS_GASTO.map((categoria) => ({ categoria, total: (gastos ?? []).filter((g) => g.categoria === categoria).reduce((a, g) => a + Number(g.monto), 0) })).filter((item) => item.total > 0);
   return <main className="panel"><CabeceraFormulario titulo="Gastos del lote" detalle={loteId} />
     <p><Link href={`/lotes/${encodeURIComponent(id)}/ventas`}>← Volver a ventas</Link></p>
-    <Tarjeta><h2>Registrar gasto</h2><form action={guardarGasto} className="rejilla-formulario"><input type="hidden" name="id_lote" value={loteId} /><input type="hidden" name="id_operacion" value={crypto.randomUUID()} />
+    {query.error && <Aviso>{query.error}</Aviso>}
+    <Tarjeta><h2>Registrar gasto</h2><form action={guardarGasto} className="rejilla-formulario"><input type="hidden" name="id_lote" value={loteId} /><IdOperacion valor={query.id_operacion ?? crypto.randomUUID()} />
       <Chips etiqueta="Categoría" name="categoria" opciones={CATEGORIAS_GASTO} />
       <Campo etiqueta="Descripción"><input name="descripcion" /></Campo>
       <CampoNumero etiqueta="Monto" unidad="USD" name="monto" type="number" min="0.01" step="0.01" required />

@@ -72,18 +72,22 @@ export function edadLote(
 ): number {
   return Math.max(0, diasEntre(fechaIngreso, fechaRef) + edadIngresoDias);
 }
-export function etapaDeDia(dia: number, diasObjetivo: number): Etapa {
-  if (dia <= 7) return "Preinicial";
-  if (dia <= 21) return "Inicial";
-  if (dia > diasObjetivo - 5) return "Finalizador";
+export type ParametrosEtapa = { preinicialHasta?: number; inicialHasta?: number; diasFinalizador?: number; diasObjetivoDefault?: number };
+export function etapaDeDia(dia: number, diasObjetivo: number, params: ParametrosEtapa = {}): Etapa {
+  if (dia <= (params.preinicialHasta ?? PARAMETROS_ETAPA.preinicialHasta)) return "Preinicial";
+  if (dia <= (params.inicialHasta ?? PARAMETROS_ETAPA.inicialHasta)) return "Inicial";
+  if (dia > diasObjetivo - (params.diasFinalizador ?? PARAMETROS_ETAPA.diasFinalizador)) return "Finalizador";
   return "Engorde";
 }
-export function etapas(n: number) {
+export function etapas(n: number, params: ParametrosEtapa = {}) {
+  const pre = params.preinicialHasta ?? PARAMETROS_ETAPA.preinicialHasta;
+  const ini = params.inicialHasta ?? PARAMETROS_ETAPA.inicialHasta;
+  const fin = params.diasFinalizador ?? PARAMETROS_ETAPA.diasFinalizador;
   return [
-    { etapa: "Preinicial" as Etapa, desde: 1, hasta: 7 },
-    { etapa: "Inicial" as Etapa, desde: 8, hasta: 21 },
-    { etapa: "Engorde" as Etapa, desde: 22, hasta: Math.max(22, n - 5) },
-    { etapa: "Finalizador" as Etapa, desde: Math.max(23, n - 4), hasta: n },
+    { etapa: "Preinicial" as Etapa, desde: 1, hasta: pre },
+    { etapa: "Inicial" as Etapa, desde: pre + 1, hasta: ini },
+    { etapa: "Engorde" as Etapa, desde: ini + 1, hasta: Math.max(ini + 1, n - fin) },
+    { etapa: "Finalizador" as Etapa, desde: Math.max(ini + 2, n - fin + 1), hasta: n },
   ];
 }
 export function hoyGranja(): string {
@@ -98,14 +102,15 @@ export function tarjetaLote(
   lote: Lote,
   hoyISO: string,
   conteos = { bajas: 0, vendidas: 0 },
+  parametros: ParametrosEtapa = {},
 ) {
   const diasObjetivo =
-    lote.dias_objetivo ?? PARAMETROS_ETAPA.diasObjetivoDefault;
+    lote.dias_objetivo ?? parametros.diasObjetivoDefault ?? PARAMETROS_ETAPA.diasObjetivoDefault;
   const fechaRef =
     lote.estado === "Cerrado" && lote.fecha_cierre ? lote.fecha_cierre : hoyISO;
   const dia = edadLote(lote.fecha_ingreso, fechaRef);
-  const etapa = etapaDeDia(dia, diasObjetivo);
-  const tramos = etapas(diasObjetivo);
+  const etapa = etapaDeDia(dia, diasObjetivo, parametros);
+  const tramos = etapas(diasObjetivo, parametros);
   const actual = tramos.findIndex((t) => t.etapa === etapa);
   const siguiente = tramos[actual + 1];
   const fechaSacrificio = new Date(

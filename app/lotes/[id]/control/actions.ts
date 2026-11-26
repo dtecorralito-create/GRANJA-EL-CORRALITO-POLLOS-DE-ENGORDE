@@ -28,15 +28,16 @@ export async function guardarDiario(form: FormData) {
 export async function guardarBajas(form: FormData) {
   const { supabase } = await exigirUsuario();
   const id = String(form.get("id_lote"));
+  const idOperacion = String(form.get("id_operacion") ?? "");
   const cantidad = Number(form.get("cantidad"));
-  if (!Number.isInteger(cantidad) || cantidad < 1 || String(form.get("fecha")) > hoyGranja()) redirect(`/lotes/${encodeURIComponent(id)}/control?error=${encodeURIComponent("Cantidad o fecha inválida.")}`);
+  if (!Number.isInteger(cantidad) || cantidad < 1 || String(form.get("fecha")) > hoyGranja()) redirect(`/lotes/${encodeURIComponent(id)}/control?error=${encodeURIComponent("Cantidad o fecha inválida.")}&id_operacion=${encodeURIComponent(idOperacion)}`);
   const valoresPeso = String(form.get("pesos") || "").split(",").map((x) => x.trim()).filter(Boolean);
   const pesos = valoresPeso.length ? valoresPeso.map((x) => Number(form.get("unidad") === "g" ? Number(x) / 453.59237 : x)) : null;
   if (pesos && (pesos.length !== cantidad || pesos.some((x) => !Number.isFinite(x) || x <= 0 || x >= 30))) {
-    redirect(`/lotes/${encodeURIComponent(id)}/control?error=${encodeURIComponent("Indica un peso válido por cada ave o deja el campo vacío.")}`);
+    redirect(`/lotes/${encodeURIComponent(id)}/control?error=${encodeURIComponent("Indica un peso válido por cada ave o deja el campo vacío.")}&id_operacion=${encodeURIComponent(idOperacion)}`);
   }
-  const { data, error } = await supabase.rpc("registrar_bajas", { p_id_lote: id, p_fecha: String(form.get("fecha")), p_cantidad: cantidad, p_motivo: String(form.get("motivo")), p_pesos: pesos, p_obs: String(form.get("obs") || "") || null, p_id_operacion: String(form.get("id_operacion")) });
-  if (error) redirect(`/lotes/${encodeURIComponent(id)}/control?error=${encodeURIComponent(err(error))}&id_operacion=${encodeURIComponent(String(form.get("id_operacion")))}`);
+  const { data, error } = await supabase.rpc("registrar_bajas", { p_id_lote: id, p_fecha: String(form.get("fecha")), p_cantidad: cantidad, p_motivo: String(form.get("motivo")), p_pesos: pesos, p_obs: String(form.get("obs") || "") || null, p_id_operacion: idOperacion });
+  if (error) redirect(`/lotes/${encodeURIComponent(id)}/control?error=${encodeURIComponent(err(error))}&id_operacion=${encodeURIComponent(idOperacion)}`);
   revalidatePath(`/lotes/${id}/control`); redirect(`/lotes/${encodeURIComponent(id)}/control?guardado=${data?.repetido ? "repetido" : "bajas"}`);
 }
 

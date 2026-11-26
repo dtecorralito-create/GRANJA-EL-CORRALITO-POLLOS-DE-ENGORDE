@@ -5,10 +5,13 @@ import { hoyGranja, edadLote } from "@/lib/lotes";
 import { planAlimento, TIPOS_ALIMENTO } from "@/lib/alimento";
 import { registrarEntrega } from "./actions";
 import { Boton, Campo, CampoNumero, Chips, Tarjeta, CabeceraFormulario, EstadoVacio } from "@/components/ui";
+import { IdOperacion } from "@/components/ui/IdOperacion";
+import { Aviso } from "@/components/ui";
 
 const lbAG = (lb: number) => `${lb.toFixed(2)} lb (${(lb * 453.59237).toFixed(0)} g)`;
-export default async function PaginaAlimento({ params }: { params: Promise<{ id: string }> }) {
+export default async function PaginaAlimento({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; id_operacion?: string }> }) {
   const { id } = await params;
+  const query = await searchParams;
   const { perfil, supabase } = await exigirUsuario();
   const [{ data: lote }, { data: resumen }, { data: entregas }] = await Promise.all([
     supabase.from("v_lotes").select("id_lote,fecha_ingreso,fecha_cierre,estado,aves_iniciales,genetica").eq("id_lote", id).maybeSingle(),
@@ -24,9 +27,10 @@ export default async function PaginaAlimento({ params }: { params: Promise<{ id:
   const costo = perfil.rol === "admin" ? (entregas ?? []).reduce((s, e) => s + Number(e.cantidad_lb) * Number(e.costo_lb ?? 0), 0) : null;
   return <main className="contenido">
     <CabeceraFormulario titulo="Alimento del lote" detalle={`${id} · día ${edad} · ${aves} aves vivas`} tema="alimento" />
+    {query.error && <Aviso>{query.error}</Aviso>}
     <Tarjeta><h2>¿Cuánto darles hoy?</h2><p>{recomendacion.gramosPorAve.toFixed(1)} g por pollo según la curva</p><p><strong>{lbAG(recomendacion.totalLb)}</strong> · {recomendacion.bultos.toFixed(2)} bultos de 100 lb</p></Tarjeta>
     {lote.estado === "Activo" && <Tarjeta><h2>Registrar entrega</h2><form action={registrarEntrega} className="rejilla-formulario">
-      <input type="hidden" name="id_lote" value={id} /><input type="hidden" name="id_operacion" value={randomUUID()} />
+      <input type="hidden" name="id_lote" value={id} /><IdOperacion valor={query.id_operacion ?? randomUUID()} />
       <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={hoyGranja()} required /></Campo>
       <Chips etiqueta="Tipo de alimento" name="tipo_alimento" opciones={TIPOS_ALIMENTO} />
       <CampoNumero etiqueta="Cantidad" unidad="lb o bultos" name="cantidad" type="number" min="0.01" step="0.01" required />
