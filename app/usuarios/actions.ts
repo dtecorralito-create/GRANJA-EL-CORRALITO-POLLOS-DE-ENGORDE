@@ -1,0 +1,107 @@
+﻿"use server";
+import { z } from "zod";
+import { redirect } from "next/navigation";
+import { exigirUsuario } from "@/lib/auth";
+import { crearClienteAdmin } from "@/lib/supabase/admin";
+import { crearClienteServidor } from "@/lib/supabase/server";
+import { validarClaveNueva } from "@/lib/permisos";
+
+const usuarioSchema = z.object({
+  nombre: z.string().trim().min(1),
+  correo: z.string().trim().email(),
+  rol: z.enum(["admin", "operario"]),
+  clave: z.string().refine((valor) => validarClaveNueva(valor) === null),
+});
+const rolSchema = z.enum(["admin", "operario"]);
+
+export async function crearUsuario(formulario: FormData) {
+  const { user } = await exigirUsuario("admin");
+  const datos = usuarioSchema.safeParse({
+    nombre: formulario.get("nombre"),
+    correo: formulario.get("correo"),
+    rol: formulario.get("rol"),
+    clave: formulario.get("clave"),
+  });
+  if (!datos.success) redirect("/usuarios?error=datos_invalidos");
+  const admin = crearClienteAdmin();
+  const { data, error } = await admin.auth.admin.createUser({
+    email: datos.data.correo,
+    password: datos.data.clave,
+    email_confirm: true,
+    app_metadata: { debe_cambiar_clave: true },
+  });
+  if (error || !data.user) redirect("/usuarios?error=crear_auth");
+  const supabase = await crearClienteServidor();
+  const { error: errorPerfil } = await supabase.from("perfiles").insert({
+    id: data.user.id,
+    nombre: datos.data.nombre,
+    correo: datos.data.correo,
+    rol: datos.data.rol,
+    created_by: user.id,
+  });
+  if (errorPerfil) {
+    const { error: errorBorrado } = await admin.auth.admin.deleteUser(
+      data.user.id,
+    );
+    redirect(
+      errorBorrado
+        ? "/usuarios?error=crear_revertir"
+        : "/usuarios?error=crear_perfil",
+    );
+  }
+  redirect("/usuarios");
+}
+
+export async function actualizar(formulario: FormData) {
+  const { user } = await exigirUsuario("admin");
+  const id = String(formulario.get("id") ?? "");
+  const accion = String(formulario.get("accion") ?? "");
+  if (id === user.id && accion !== "activar")
+    redirect("/usuarios?error=propia");
+  const admin = crearClienteAdmin();
+  const supabase = await crearClienteServidor();
+  if (accion === "rol") {
+    const rol = rolSchema.safeParse(formulario.get("rol"));
+    if (!rol.success) redirect("/usuarios?error=rol_invalido");
+    const { error } = await supabase
+      .from("perfiles")
+      .update({ rol: rol.data })
+      .eq("id", id);
+    if (error) redirect("/usuarios?error=actualizar_perfil");
+  } else if (accion === "activar" || accion === "desactivar") {
+    const activo = accion === "activar";
+    const { error: errorPerfil } = await supabase
+      .from("perfiles")
+      .update({ activo })
+      .eq("id", id);
+    if (errorPerfil) redirect("/usuarios?error=actualizar_perfil");
+    const { error: errorAuth } = await admin.auth.admin.updateUserById(id, {
+      ban_duration: activo ? "none" : "876000h",
+    });
+    if (errorAuth) {
+      const { error: errorReversion } = await supabase
+        .from("perfiles")
+        .update({ activo: !activo })
+        .eq("id", id);
+      redirect(
+        errorReversion
+          ? "/usuarios?error=revertir_perfil"
+          : "/usuarios?error=actualizar_auth",
+      );
+    }
+  } else if (accion === "clave") {
+    const clave = String(formulario.get("clave") ?? "");
+    if (validarClaveNueva(clave)) redirect("/usuarios?error=clave_invalida");
+    const { data, error: errorLectura } =
+      await admin.auth.admin.getUserById(id);
+    if (errorLectura || !data.user) redirect("/usuarios?error=leer_auth");
+    const { error } = await admin.auth.admin.updateUserById(id, {
+      password: clave,
+      app_metadata: { ...data.user.app_metadata, debe_cambiar_clave: true },
+    });
+    if (error) redirect("/usuarios?error=actualizar_auth");
+  } else {
+    redirect("/usuarios?error=accion_invalida");
+  }
+  redirect("/usuarios");
+}
