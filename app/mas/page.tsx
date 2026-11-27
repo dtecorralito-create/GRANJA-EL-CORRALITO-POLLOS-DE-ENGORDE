@@ -1,7 +1,26 @@
-import { exigirUsuario } from "@/lib/auth";
 import Link from "next/link";
+import { exigirUsuario } from "@/lib/auth";
 import { salir } from "@/app/cuenta-inactiva/actions";
+
+const accesos = [
+  { nombre: "Calculadora", detalle: "Proyecta el alimento del lote", href: "/calculadora" },
+  { nombre: "Guías", detalle: "Manejo por etapas y problemas comunes", href: "/guias" },
+  { nombre: "Avisos", detalle: "Pendientes de lotes y bodega", href: "/avisos" },
+  { nombre: "Informes", detalle: "Consulta informes de producción", href: "/informes" },
+];
+
+const administracion = [
+  { nombre: "Usuarios", detalle: "Administrar accesos", href: "/usuarios" },
+  { nombre: "Parámetros", detalle: "Configurar valores de la granja", href: "/parametros" },
+  { nombre: "Kárdex", detalle: "Consultar movimientos", href: "/kardex" },
+  { nombre: "Capital", detalle: "Consultar caja y capital", href: "/capital" },
+];
+
+function ListaAccesos({ elementos }: { elementos: typeof accesos }) {
+  return <div className="grid gap-3 sm:grid-cols-2">{elementos.map((item) => <Link className="tarjeta flex min-h-20 items-center justify-between gap-3 p-4 transition hover:border-slate-300" href={item.href} key={item.nombre}><span><strong className="block text-slate-900">{item.nombre}</strong><span className="mt-1 block text-sm text-slate-600">{item.detalle}</span></span><span className="text-xl text-slate-500" aria-hidden="true">›</span></Link>)}</div>;
+}
+
 export default async function Mas() {
- const { perfil } = await exigirUsuario();
- return <main className="panel"><h1>{"M\u00e1s"}</h1>{perfil.rol === "admin" && <section><h2>{"Administraci\u00f3n"}</h2><div className="rejilla-accesos"><Link className="acceso-grande" href="/usuarios"><strong>Usuarios</strong><span>Administrar accesos</span><span aria-hidden="true">{"\u203a"}</span></Link><div className="acceso-grande deshabilitado"><strong>{"Par\u00e1metros"}</strong><span>{"Pr\u00f3ximamente"}</span></div></div></section>}<form action={salir} className="salir-form"><button className="boton boton-secundario">{"Cerrar sesi\u00f3n"}</button></form></main>;
+  const { perfil } = await exigirUsuario();
+  return <main className="mx-auto max-w-4xl space-y-7 p-4 pb-24 sm:p-8"><header><h1 className="text-2xl font-semibold text-slate-900">Más</h1><p className="mt-1 text-slate-600">Herramientas y accesos de la granja.</p></header><section className="space-y-3"><h2 className="text-lg font-semibold">Herramientas</h2><ListaAccesos elementos={accesos} /></section>{perfil.rol === "admin" && <section className="space-y-3"><h2 className="text-lg font-semibold">Administración</h2><ListaAccesos elementos={administracion} /></section>}<form action={salir}><button className="min-h-12 rounded-lg border border-slate-300 bg-white px-5 font-medium text-slate-800">Cerrar sesión</button></form></main>;
 }
