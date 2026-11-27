@@ -76,9 +76,9 @@ begin
   if p_temp_min_c is not null and (p_temp_min_c<0 or p_temp_min_c>50) then raise exception 'GRANJA: Temperatura mínima fuera de rango'; end if;
   if p_temp_max_c is not null and (p_temp_max_c<0 or p_temp_max_c>50) then raise exception 'GRANJA: Temperatura máxima fuera de rango'; end if;
   if p_temp_min_c is not null and p_temp_max_c is not null and p_temp_max_c<p_temp_min_c then raise exception 'GRANJA: Temperatura máxima menor que mínima'; end if;
-  edad:=greatest(0,p_fecha-l.fecha_ingreso);
+  edad:=greatest(0,p_fecha-l.fecha_ingreso+1);
   insert into public.registro_diario(id_registro,id_lote,fecha,edad_dias,consumo_alimento_lb,tipo_alimento,agua,temp_min_c,temp_max_c,obs,created_by,id_operacion)
-  values(p_id_registro,p_id_lote,p_fecha,edad,p_consumo_alimento_lb,null,p_agua,p_temp_min_c,p_temp_max_c,p_obs,auth.uid(),p_id_operacion);
+  values(p_id_registro,p_id_lote,p_fecha,edad,p_consumo_alimento_lb,p_tipo_alimento,p_agua,p_temp_min_c,p_temp_max_c,p_obs,auth.uid(),p_id_operacion);
   if coalesce(p_cantidad_bodega_lb,0)>0 then
     if p_tipo_alimento is null then raise exception 'GRANJA: Seleccione el tipo de alimento'; end if;
     select coalesce(sum(cantidad_lb),0)-coalesce((select sum(e.cantidad_lb) from public.entregas_alimento e where e.tipo_alimento=p_tipo_alimento),0)
@@ -122,11 +122,12 @@ grant execute on function public.autorizar_venta(text,uuid) to authenticated;
 
 create or replace function public.autorizar_ventas(p_ids text[],p_id_operacion uuid) returns json
 language plpgsql security definer set search_path=public as $$
-declare lote text; v public.ventas%rowtype; n int; total numeric(12,2):=0; aves int:=0; retiro date;
+declare lote text; v public.ventas%rowtype; n int; total numeric(12,2):=0; aves int:=0; retiro date; rendimiento numeric; precio numeric;
 begin
   if not public.es_admin() then raise exception 'GRANJA: Se requiere administrador'; end if;
   if p_id_operacion is null or cardinality(p_ids)=0 then raise exception 'GRANJA: Faltan ventas o id_operacion'; end if;
   if exists(select 1 from public.ventas where autorizacion_id_operacion=p_id_operacion) then return json_build_object('ok',true,'repetido',true); end if;
+  if exists(select 1 from unnest(p_ids) x where not exists(select 1 from public.ventas v0 where v0.id_venta=x)) then raise exception 'GRANJA: Venta inexistente'; end if;
   select count(distinct id_lote),min(id_lote) into n,lote from public.ventas where id_venta=any(p_ids);
   if n<>1 or cardinality(p_ids)<>(select count(distinct x) from unnest(p_ids) x) then raise exception 'GRANJA: Las ventas deben pertenecer al mismo lote sin duplicados'; end if;
   perform 1 from public.lotes where id_lote=lote and estado='Activo' for update;
@@ -136,11 +137,16 @@ begin
   for v in select * from public.ventas where id_venta=any(p_ids) order by id_venta for update loop
     if v.estado_venta<>'Progreso' then raise exception 'GRANJA: Solo se autorizan ventas en progreso'; end if;
     aves:=aves+v.aves_vendidas; total:=total+v.ingreso_usd;
+    if v.peso_vivo_real and v.rendimiento_pct>0 and v.rendimiento_pct<=150 then rendimiento:=coalesce(rendimiento,0)+v.rendimiento_pct; precio:=v.precio_usd_lb; end if;
   end loop;
   n:=public.aves_vivas(lote);
   if aves>n then raise exception 'GRANJA: Solo hay % aves vivas en el lote %',n,lote; end if;
-  update public.ventas set estado_venta='Autorizada',autorizado_por=auth.uid(),autorizado_en=now(),autorizacion_id_operacion=p_id_operacion where id_venta=any(p_ids);
-  update public.parametros set valor=(select precio_usd_lb from public.ventas where id_venta=p_ids[cardinality(p_ids)]) where nombre='PRECIO_LB_DEFAULT';
+  with ordenadas as (select id_venta,row_number() over(order by id_venta) posicion from public.ventas where id_venta=any(p_ids))
+  update public.ventas v set estado_venta='Autorizada',autorizado_por=auth.uid(),autorizado_en=now(),
+    autorizacion_id_operacion=case when o.posicion=1 then p_id_operacion else md5(p_id_operacion::text||v.id_venta)::uuid end
+  from ordenadas o where v.id_venta=o.id_venta;
+  update public.parametros set valor=(select precio_usd_lb from public.ventas where id_venta=(select id_venta from unnest(p_ids) id_venta order by id_venta limit 1)) where nombre='PRECIO_LB_DEFAULT';
+  if rendimiento is not null then update public.parametros set valor=rendimiento/(select count(*) from public.ventas where id_venta=any(p_ids) and peso_vivo_real and rendimiento_pct>0 and rendimiento_pct<=150) where nombre='RENDIMIENTO_PCT'; end if;
   return json_build_object('ok',true,'ingreso_usd',total,'vivas_restantes',n-aves);
 end $$;
 revoke all on function public.autorizar_ventas(text[],uuid) from public,anon;
