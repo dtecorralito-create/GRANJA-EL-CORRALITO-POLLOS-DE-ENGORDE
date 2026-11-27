@@ -38,16 +38,10 @@ export async function registrarEntrega(formData: FormData) {
   const cantidad = Number(texto(formData, "cantidad"));
   const unidad = texto(formData, "unidad") === "bulto" ? "bulto" : "lb";
   if (!operacion || !Number.isFinite(cantidad) || cantidad <= 0) volver(id, "error", "GRANJA: Ingresa una cantidad válida.", operacion);
-  const { data: compras } = await supabase.from("v_compras_alimento_admin").select("cantidad_lb,costo_total").eq("tipo_alimento", tipo);
-  const lbCompradas = (compras ?? []).reduce((s, fila) => s + Number(fila.cantidad_lb), 0);
-  const costoComprado = (compras ?? []).reduce((s, fila) => s + Number(fila.costo_total), 0);
-  const costoLb = lbCompradas > 0 ? costoComprado / lbCompradas : 0;
   const lbPorBulto = Number(texto(formData, "lb_por_bulto")) || 100;
   const cantidadLb = cantidad * (unidad === "bulto" ? lbPorBulto : 1);
-  const { perfil } = await exigirUsuario();
   const { error } = await supabase.from("entregas_alimento").insert({ id_entrega: crypto.randomUUID(), id_lote: id,
     fecha: texto(formData, "fecha"), tipo_alimento: tipo, cantidad_lb: cantidadLb,
-    costo_lb: perfil.rol === "admin" ? costoLb : null,
     id_operacion: operacion, obs: null });
   if (error?.code === "23505") volver(id, "mensaje", "Ya estaba registrado");
   if (error) volver(id, "error", error.message, operacion);
