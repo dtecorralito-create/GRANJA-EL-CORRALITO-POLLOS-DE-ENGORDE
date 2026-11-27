@@ -53,6 +53,53 @@ Generar `crypto.randomUUID()` al abrir/preparar el formulario, incluirlo como ca
 7. Intentar `registrar_cobro` sobre venta anulada: debe fallar con `GRANJA: No se puede cobrar una venta anulada`. Intentar crear venta con aves superiores a las vivas, peso cero, precio negativo o forma no válida: debe fallar con error `GRANJA:`.
 8. En lote cerrado, intentar insertar, editar y borrar un gasto: cada operación debe ser denegada por RLS.
 
+## Ola A2 — migración 0008
+
+Aplicar `0008_registros_sanidad_bodega.sql` después de la 0007. No editar las migraciones anteriores. Todas las llamadas se hacen con el cliente SSR del usuario después de `exigirUsuario`; no usar el cliente admin para operaciones.
+
+### Gastos y categorías
+
+`gastos_lote.num_factura text null` almacena el número de factura. `categoria` permanece texto para no invalidar ni reescribir registros existentes. Las categorías sugeridas vigentes son: **Mano de obra, Energía eléctrica, Agua, Gas / Calefacción, Cama / Viruta, Transporte, Mantenimiento y Otros**. Alimento se registra en Bodega y vitaminas, medicinas, vacunas y sanidad en Control › Tratamientos; esas categorías no deben ofrecerse en el formulario de gastos.
+
+### Sanidad y retiro
+
+`sanidad(id, id_lote, fecha, tipo, producto, dosis, unidad, via, duracion_dias, hora, dias_retiro, fecha_fin_retiro, monto_usd, num_factura, obs, id_operacion, created_by, created_at)`. `fecha_fin_retiro` se calcula como fecha + días de retiro. Los tipos comunes son Tratamiento, Vacuna, Vitamina, Desinfección y Otro; el campo acepta texto para mantener flexibilidad. Todo usuario activo puede leer e insertar en lote activo; el operario debe enviar `monto_usd: null`. Solo admin puede leer monto mediante `v_sanidad_admin`, y actualizar o borrar. `v_retiro_sanitario` entrega el retiro vigente más largo por lote.
+
+`autorizar_venta` individual conserva firma `(p_id_venta text,p_id_operacion uuid)` y ahora rechaza con `GRANJA: Retiro sanitario activo hasta dd/mm/aaaa` si el retiro incluye hoy. Al borrar filas de sanidad, la vista se actualiza al instante.
+
+### Registro diario y bodega
+
+Firma exacta: `registrar_diario(p_id_registro text,p_id_lote text,p_fecha date,p_consumo_alimento_lb numeric,p_tipo_alimento text default null,p_cantidad_bodega_lb numeric default null,p_agua numeric default null,p_temp_min_c numeric default null,p_temp_max_c numeric default null,p_obs text default null,p_id_operacion uuid default null) returns json`.
+
+La RPC bloquea primero el lote, inserta diario y, si `p_cantidad_bodega_lb > 0`, crea una fila en `entregas_alimento` con el mismo UUID idempotente. El trigger 0007 calcula el costo promedio ponderado por tipo. Se valida saldo antes de emitir: `GRANJA: Solo hay N lb de <tipo> en bodega`. Como en la app de referencia, el consumo diario puede registrarse sin movimiento de bodega (por ejemplo, solo observación); la salida se crea cuando se marca y cuantifica la entrega desde bodega. La inserción del registro diario recibe UUID en la nueva columna `id_operacion`.
+
+Ejemplo Server Action: `await supabase.rpc('registrar_diario', { p_id_registro, p_id_lote, p_fecha, p_consumo_alimento_lb, p_tipo_alimento: tipo || null, p_cantidad_bodega_lb: cantidad || 0, p_agua, p_temp_min_c, p_temp_max_c, p_obs, p_id_operacion })`. Reutilizar UUID oculto en reintentos.
+
+### Autorización conjunta
+
+Firma: `autorizar_ventas(p_ids text[],p_id_operacion uuid) returns json`. Requiere admin, todas las ventas en progreso y del mismo lote; bloquea lote antes de ventas, verifica aves acumuladas y retiro sanitario, y autoriza todo o nada. Idempotencia por UUID de autorización. Devuelve `{ok:true, ingreso_usd, vivas_restantes}`. La firma individual se mantiene.
+
+### Borrados y registros
+
+Admin puede borrar registros diarios, bajas, control de peso, pesajes preventa no asociados a venta, entregas, compras (un trigger impide dejar saldo negativo), gastos, sanidad, pagos y ventas no autorizadas. Para una venta autorizada se usa `anular_venta`, que conserva el historial y devuelve aves al conteo. Bajas y entregas recalculan el conteo/saldo al eliminarse. Las políticas de operación por lote requieren lote activo cuando corresponde.
+
+`v_registros_lote` muestra movimientos del lote sin monto; `v_registros_lote_admin` agrega `monto_usd`. Incluye Diario, Baja, Peso, Preventa, Venta, Gasto, Sanidad y Entrega. El resumen es texto de presentación, no reemplaza la lectura de la tabla para ver detalle.
+
+### Lógica de UI
+
+- `lib/sanidad.ts`: `fechaFinRetiro(fecha, diasRetiro)` y `retiroActivo(registros, hoy)`; fecha fin inclusiva conforme al bloqueo en autorización.
+- `lib/registros.ts`: `normalizarRegistros(filas)` conserva un monto únicamente si la vista lo entrega.
+- `lib/ventas-lote.ts`: `totalVentasSeleccionadas(ventas)` redondea a centavos y `validarAvesSeleccionadas(ventas, avesVivas)` valida suma entera.
+- Tipos RPC y modelos nuevos están en `lib/db/tipos.ts`.
+
+### Pruebas manuales de la 0008
+
+1. Como operario, insertar sanidad con monto nulo funciona; monto no nulo debe denegarse. Lectura de `monto_usd` directo debe ser denegada; admin usa `v_sanidad_admin`.
+2. Crear un retiro de 3 días y autorizar una venta durante ese periodo: debe fallar con fecha DD/MM/AAAA. Repetir fuera del periodo debe autorizar.
+3. Registrar diario sin entrega y verificar que no crea entrega. Registrar con tipo/cantidad menor que saldo crea entrega y recalcula costo con promedio ponderado. Repetir UUID no duplica. Exceder saldo muestra el error de stock definido arriba.
+4. Seleccionar ventas de un mismo lote: autorización conjunta debe devolver suma de ingresos y vivas restantes; mezclar lotes, exceder vivas o incluir retiro activo debe revertir todas.
+5. Como admin, borrar compra que produciría saldo negativo debe fallar. Borrar baja y comprobar aves vivas; borrar entrega y comprobar saldo; venta autorizada solo se anula, no se elimina.
+
 ## Nota de despliegue
 
 Ejecutar migraciones en orden 0003, 0004, 0005 y después la semilla 0003. La migración 0005 reemplaza `aves_vivas` para descontar ventas autorizadas. Las funciones `aves_vivas` y RPC revocan ejecución a `public`/`anon` y conceden solo a `authenticated`.
