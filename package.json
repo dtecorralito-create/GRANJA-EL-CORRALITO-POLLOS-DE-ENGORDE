@@ -15,6 +15,7 @@
     "@supabase/supabase-js": "^2.119.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.81.0",
     "next": "15.5.29",
     "radix-ui": "^1.8.1",

@@ -38,7 +38,7 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
       <Campo etiqueta="Teléfono (opcional)"><input name="telefono" type="tel" inputMode="tel" /></Campo>
       <Campo etiqueta="Lugar de entrega"><input name="lugar" /></Campo>
       <Campo etiqueta="Observación"><input name="obs" /></Campo>
-      <Chips etiqueta="Entrega" name="entregado" opciones={["no", "si"]} />
+      <label className="campo-completo flex min-h-12 items-center gap-3"><input className="h-5 w-5" type="checkbox" name="entregado" value="si" defaultChecked /><span><strong>Sí, entregado</strong><small className="block text-slate-600">Marca No si es un encargo pagado o registrado que aún no se entrega; aparecerá en el filtro Por entregar.</small></span></label>
     </div></details>
     {admin && <section className="campo-completo" aria-live="polite"><h3>Total a cobrar</h3><p className="kpi-grande">{moneda(total)}</p><p>{pesoLb.toFixed(2)} lb · {Math.round(pesoLb * GRAMOS_POR_LIBRA)} g</p>
       {promedioPreventa === null ? <Aviso tipo="exito">Sin pesaje preventa: no se calcula merma.</Aviso> : <div><p>Peso vivo de referencia: {pesoVivo.toFixed(2)} lb · Merma: {Number(merma.mermaLb).toFixed(2)} lb ({Number(merma.mermaG).toFixed(0)} g), {Number(merma.mermaPct).toFixed(1)}% · Rendimiento: {Number(merma.rendimientoPct).toFixed(1)}%</p><p><span className={`semaforo semaforo-${semaforo.toLowerCase()}`}>{semaforo}</span></p></div>}
