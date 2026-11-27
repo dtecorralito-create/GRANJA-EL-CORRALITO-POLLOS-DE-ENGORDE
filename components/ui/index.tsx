@@ -1,7 +1,6 @@
-﻿"use client";
+"use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { seccionLoteDesdeRuta } from "@/lib/a-nav-rutas";
 import type { ReactNode, ButtonHTMLAttributes } from "react";
 
 type BotonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variante?: "primario" | "secundario" | "peligro" };
@@ -23,24 +22,6 @@ export function Contador({ etiqueta, name, inicial = 0, max, resultado }: { etiq
 export function Tarjeta({ children, className = "" }: { children: ReactNode; className?: string }) { return <section className={`tarjeta ${className}`}>{children}</section>; }
 export function CabeceraFormulario({ titulo, detalle, tema = "lotes" }: { titulo: string; detalle?: string; tema?: "lotes" | "mortalidad" | "ventas" | "alimento" }) { return <header className={`cabecera-formulario tema-${tema}`}><span>Granja El Corralito</span><h1>{titulo}</h1>{detalle && <p>{detalle}</p>}</header>; }
 export function Pestanas({ activa, opciones, baseHref = "", enlaces }: { activa: string; opciones?: readonly string[]; baseHref?: string; enlaces?: readonly { nombre: string; href: string }[] }) { const items = enlaces ?? (opciones ?? ["Activos", "Cerrados"]).map((nombre) => ({ nombre, href: baseHref ? `${baseHref}?filtro=${encodeURIComponent(nombre)}` : nombre === "Activos" ? "/" : "/?ver=cerrados" })); return <nav className="pestanas" aria-label="Navegación del lote">{items.map(({ nombre, href }) => <Link key={nombre} aria-current={activa === nombre ? "page" : undefined} className={activa === nombre ? "activa" : ""} href={href}>{nombre}</Link>)}</nav>; }
-const rutas = [{ nombre: "Inicio", href: "/", icono: "⌂" }, { nombre: "Lotes", href: "/", icono: "▦" }, { nombre: "Control", href: "#", icono: "✓" }, { nombre: "Ventas", href: "#", icono: "$" }, { nombre: "Más", href: "/usuarios", icono: "···" }];
-export function BarraInferior({ actual = "Inicio" }: { actual?: string }) {
-  return <nav className="barra-inferior" aria-label="Navegación principal">{rutas.map((ruta) => ruta.href === "#" ? <span className="nav-deshabilitado" aria-disabled="true" title="Próximamente" key={ruta.nombre}><b>{ruta.icono}</b>{ruta.nombre}</span> : <Link key={ruta.nombre} href={ruta.href} className={actual === ruta.nombre ? "activa" : ""}><b>{ruta.icono}</b>{ruta.nombre}</Link>)}</nav>;
-}
-export function MenuEscritorio({ actual = "Inicio" }: { actual?: string }) {
-  return <nav className="menu-escritorio" aria-label="Navegación principal">{rutas.map((ruta) => ruta.href === "#" ? <span aria-disabled="true" key={ruta.nombre}>{ruta.nombre} <small>Próximamente</small></span> : <Link key={ruta.nombre} href={ruta.href} className={actual === ruta.nombre ? "activa" : ""}>{ruta.nombre}</Link>)}</nav>;
-}
-export function BarraGeneral({ actual = "Inicio" }: { actual?: string }) {
-  return <><BarraInferior actual={actual} /><MenuEscritorio actual={actual} /></>;
-}
-export function Navegacion({ actual = "Inicio" }: { actual?: string }) { return <BarraGeneral actual={actual} />; }
-export function BarraLote({ id, activa, admin }: { id: string; activa?: string; admin: boolean }) {
-  const pathname = usePathname();
-  const seccionActiva = activa ?? seccionLoteDesdeRuta(pathname);
-  const base = `/lotes/${encodeURIComponent(id)}`;
-  const items = [{ nombre: "Ventas", href: `${base}/ventas` }, ...(admin ? [{ nombre: "Gastos", href: `${base}/gastos` }, { nombre: "Ingresos", href: `${base}/ingresos` }] : []), { nombre: "Control", href: `${base}/control/pesos` }, { nombre: "Gestión", href: `${base}/gestion` }];
-  return <nav className="barra-lote" aria-label="Secciones del lote">{items.map((item) => <Link key={item.nombre} href={item.href} aria-current={seccionActiva === item.nombre ? "page" : undefined} className={seccionActiva === item.nombre ? "activa" : ""}>{item.nombre}</Link>)}</nav>;
-}
 export function PestanasControl({ id, activa }: { id: string; activa?: string }) {
   const pathname = usePathname();
   const pestanaActiva = activa ?? (pathname.endsWith("/alimentacion") ? "Alimentaci\u00f3n" : pathname.endsWith("/mortalidad") ? "Mortalidad" : pathname.endsWith("/tratamientos") ? "Tratamientos" : pathname.endsWith("/conversion") ? "Conversi\u00f3n" : pathname.endsWith("/como-va") ? "C\u00f3mo va" : "Pesos");

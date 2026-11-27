@@ -1,4 +1,4 @@
-﻿import { cambiarClave } from "./actions";
+import { cambiarClave } from "./actions";
 import { exigirUsuario } from "@/lib/auth";
 import { Boton, Campo, CabeceraFormulario, Tarjeta } from "@/components/ui";
 export default async function Page() {

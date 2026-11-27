@@ -1,4 +1,4 @@
-﻿import { iniciarSesion } from "./actions";
+import { iniciarSesion } from "./actions";
 import { Aviso, Boton, Campo, Tarjeta } from "@/components/ui";
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; vencida?: string }> }) {
   const q = await searchParams;

@@ -1,8 +1,8 @@
-﻿import { exigirUsuario } from "@/lib/auth";
+import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja, PARAMETROS_ETAPA } from "@/lib/lotes";
 import { crearLote } from "./actions";
 import Link from "next/link";
-import { Aviso, Boton, CabeceraFormulario, Campo, CampoNumero, Chips, Navegacion } from "@/components/ui";
+import { Aviso, Boton, CabeceraFormulario, Campo, CampoNumero, Chips } from "@/components/ui";
 
 const GENETICAS = ["Cobb 500", "Ross 308", "Hubbard", "Arbor Acres"] as const;
 export default async function NuevoLote({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -22,7 +22,7 @@ export default async function NuevoLote({ searchParams }: { searchParams: Promis
     <div className="campo-completo"><Chips etiqueta="Unidad del peso inicial" name="unidad_peso" opciones={["lb", "g"]} /></div>
     <div className="campo-completo"><Campo etiqueta="Observación"><textarea name="obs" /></Campo></div>
     <div className="campo-completo acciones"><Boton type="submit">Crear lote</Boton><Link className="boton boton-secundario" href="/">Cancelar</Link></div>
-  </form></main><Navegacion actual="Lotes" /></>;
+  </form></main></>;
 }
 
 

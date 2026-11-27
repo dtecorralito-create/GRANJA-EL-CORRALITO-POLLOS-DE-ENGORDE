@@ -1,9 +1,9 @@
-﻿import { notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { exigirUsuario } from "@/lib/auth";
 import { GENETICAS } from "@/lib/lotes";
 import { actualizarLote } from "./actions";
-import { Boton, Campo, CampoNumero, Chips, Navegacion } from "@/components/ui";
+import { Boton, Campo, CampoNumero, Chips } from "@/components/ui";
 export default async function EditarLote({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { supabase } = await exigirUsuario("admin");
   const { id } = await params;
@@ -24,5 +24,5 @@ export default async function EditarLote({ params, searchParams }: { params: Pro
     <div className="campo-completo"><Chips etiqueta="Unidad del peso inicial" name="unidad_peso" opciones={["lb", "g"]} /></div>
     <div className="campo-completo"><Campo etiqueta="Observación"><textarea name="obs" defaultValue={lote.obs ?? ""} /></Campo></div>
     <div className="campo-completo acciones"><Boton type="submit">Guardar cambios</Boton><Link className="boton boton-secundario" href={`/lotes/${encodeURIComponent(id)}`}>Cancelar</Link></div>
-  </form></main><Navegacion actual="Lotes" /></>;
+  </form></main></>;
 }

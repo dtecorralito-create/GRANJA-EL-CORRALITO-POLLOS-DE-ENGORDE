@@ -1,21 +1,11 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { exigirUsuario } from "@/lib/auth";
-import { hoyGranja, tarjetaLote, PARAMETROS_ETAPA } from "@/lib/lotes";
-import { BarraLote } from "@/components/ui";
+import { ShoppingCart, Wallet, TrendingUp, ChartNoAxesCombined, FolderKanban } from "lucide-react";
 export default async function LayoutLote({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
-  const { id: rutaId } = await params;
-  const id = decodeURIComponent(rutaId);
-  const { perfil, supabase } = await exigirUsuario();
-  const [{ data: lote }, { data: resumen }, { data: parametrosFilas }] = await Promise.all([
-    supabase.from("v_lotes").select("*").eq("id_lote", id).maybeSingle(),
-    supabase.from("v_lotes_resumen").select("aves_vivas").eq("id_lote", id).maybeSingle(),
-    supabase.from("parametros").select("nombre,valor").in("nombre", ["ETAPA_PREINICIAL_HASTA", "ETAPA_INICIAL_HASTA", "DIAS_FINALIZADOR", "DIAS_OBJETIVO_DEFAULT"]),
-  ]);
-  if (!lote) notFound();
-  const valores = Object.fromEntries((parametrosFilas ?? []).map((fila) => [fila.nombre, Number(fila.valor)]));
-  const t = tarjetaLote(lote, hoyGranja(), { bajas: 0, vendidas: 0 }, { preinicialHasta: valores.ETAPA_PREINICIAL_HASTA ?? PARAMETROS_ETAPA.preinicialHasta, inicialHasta: valores.ETAPA_INICIAL_HASTA ?? PARAMETROS_ETAPA.inicialHasta, diasFinalizador: valores.DIAS_FINALIZADOR ?? PARAMETROS_ETAPA.diasFinalizador, diasObjetivoDefault: valores.DIAS_OBJETIVO_DEFAULT ?? PARAMETROS_ETAPA.diasObjetivoDefault });
-  const path = `/lotes/${encodeURIComponent(id)}`;
-  return <><header className="cabecera-lote"><div><Link href={path} className="codigo-lote">{id}</Link><span>D&iacute;a {t.dia} de {t.diasObjetivo} &middot; {Number(resumen?.aves_vivas ?? t.avesVivas).toLocaleString("es-EC")} aves vivas &middot; {t.etapa}</span></div><Link href="/">Cambiar lote</Link></header><BarraLote id={id} admin={perfil.rol === "admin"} />{children}</>;
+ const { id: rutaId } = await params; const id = decodeURIComponent(rutaId); const { perfil, supabase } = await exigirUsuario();
+ const { data: lote } = await supabase.from("v_lotes").select("id_lote,genetica,estado").eq("id_lote",id).maybeSingle();
+ if (!lote) notFound(); const path=`/lotes/${encodeURIComponent(id)}`;
+ const tabs=[{n:"Ventas",h:`${path}/ventas`,I:ShoppingCart},...(perfil.rol==="admin"?[{n:"Gastos",h:`${path}/gastos`,I:Wallet},{n:"Ingresos",h:`${path}/ingresos`,I:TrendingUp}]:[]),{n:"Control",h:`${path}/control/pesos`,I:ChartNoAxesCombined},{n:"Gestión",h:`${path}/gestion`,I:FolderKanban}];
+ return <><header className="cabecera-lote"><div><Link href={path} className="codigo-lote">{id}</Link><span>Raza: {lote.genetica} <b className="estado-lote">{lote.estado}</b></span></div><div className="lote-acciones">{perfil.rol==="admin"&&<Link className="boton boton-secundario" href={`${path}/editar`}>Editar lote</Link>}<Link className="boton boton-primario" href={`${path}/control/diario`}>Registrar diario</Link></div></header><nav className="lote-mobile-tabs" aria-label="Secciones del lote">{tabs.map(({n,h,I})=><Link key={n} href={h}><I size={18}/><span>{n}</span></Link>)}</nav>{children}</>;
 }
-

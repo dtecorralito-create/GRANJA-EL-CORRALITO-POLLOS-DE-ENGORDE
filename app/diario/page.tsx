@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { exigirUsuario } from "@/lib/auth";
-import { CabeceraFormulario, EstadoVacio, Navegacion, Tarjeta } from "@/components/ui";
+import { CabeceraFormulario, EstadoVacio, Tarjeta } from "@/components/ui";
 
 export default async function Diario() {
   const { supabase } = await exigirUsuario();
@@ -10,5 +10,5 @@ export default async function Diario() {
   return <><main className="panel">
     <CabeceraFormulario titulo="Registro diario" detalle="Elige el lote para anotar el consumo de hoy." tema="alimento" />
     {!lotes?.length ? <Tarjeta><EstadoVacio titulo="No hay lotes activos" detalle="Cuando inicies un lote podrás registrar su consumo diario." /></Tarjeta> : <div className="rejilla-tarjetas">{lotes.map((lote) => <Tarjeta key={lote.id_lote}><h2>{lote.id_lote}</h2><p>{lote.genetica}{lote.galpon ? ` · Galpón ${lote.galpon}` : ""}</p><Link className="boton boton-primario" href={`/lotes/${encodeURIComponent(lote.id_lote)}/control/diario`}>Registrar en este lote</Link></Tarjeta>)}</div>}
-  </main><Navegacion actual="Diario" /></>;
+  </main></>;
 }
