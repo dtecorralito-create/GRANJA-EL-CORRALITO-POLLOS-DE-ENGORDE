@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Archive, ChartNoAxesCombined, ClipboardList, FileText } from "lucide-react";
 import { exigirUsuario } from "@/lib/auth";
 
@@ -18,7 +18,8 @@ export default async function Gestion({ params }: { params: Promise<{ id: string
     <div><h1 className="text-xl font-semibold text-slate-950">Gestión</h1><p className="mt-1 text-sm text-slate-600">Resumen y herramientas de seguimiento del lote.</p></div>
     {!lote ? <p role="alert" className="tarjeta p-4 text-sm text-rose-800">No se encontró el lote solicitado.</p> : <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {accesos.map(({ titulo, detalle, href, Icon }) => <Link key={titulo} href={href} className="tarjeta flex min-h-32 flex-col justify-between p-4 transition hover:-translate-y-0.5 hover:bg-white"><Icon size={21} className="text-teal-700"/><span><strong className="block text-sm text-slate-900">{titulo}</strong><span className="mt-1 block text-sm text-slate-600">{detalle}</span></span></Link>)}
-      <section className="tarjeta flex min-h-32 flex-col justify-between p-4" aria-label="Reportes"><FileText size={21} className="text-slate-500"/><span><strong className="block text-sm text-slate-900">Reportes</strong><span className="mt-1 block text-sm text-slate-600">Próximamente</span></span></section>
+      <Link href={`${base}/reportes`} className="tarjeta flex min-h-32 flex-col justify-between p-4 transition hover:-translate-y-0.5 hover:bg-white"><FileText size={21} className="text-teal-700"/><span><strong className="block text-sm text-slate-900">Reportes</strong><span className="mt-1 block text-sm text-slate-600">Informes y descargas del lote</span></span></Link>
     </div>}
   </main>;
 }
+
