@@ -61,6 +61,8 @@ Aplicar `0008_registros_sanidad_bodega.sql` después de la 0007. No editar las m
 
 `gastos_lote.num_factura text null` almacena el número de factura. `categoria` permanece texto para no invalidar ni reescribir registros existentes. Las categorías sugeridas vigentes son: **Mano de obra, Energía eléctrica, Agua, Gas / Calefacción, Cama / Viruta, Transporte, Mantenimiento y Otros**. Alimento se registra en Bodega y vitaminas, medicinas, vacunas y sanidad en Control › Tratamientos; esas categorías no deben ofrecerse en el formulario de gastos.
 
+La migración `0009_gastos_detalle.sql` agrega `cantidad numeric(12,3)`, `unidad text`, `precio_unit numeric(12,4)`, `proveedor text` y `obs text`, todos anulables para conservar filas anteriores. `monto` sigue siendo el total del gasto. La tabla mantiene la política admin-only de la migración 0005; ni las columnas nuevas ni las monetarias se exponen al operario.
+
 ### Sanidad y retiro
 
 `sanidad(id, id_lote, fecha, tipo, producto, dosis, unidad, via, duracion_dias, hora, dias_retiro, fecha_fin_retiro, monto_usd, num_factura, obs, id_operacion, created_by, created_at)`. `fecha_fin_retiro` se calcula como fecha + días de retiro. Los tipos comunes son Tratamiento, Vacuna, Vitamina, Desinfección y Otro; el campo acepta texto para mantener flexibilidad. Todo usuario activo puede leer e insertar en lote activo; el operario debe enviar `monto_usd: null`. Solo admin puede leer monto mediante `v_sanidad_admin`, y actualizar o borrar. `v_retiro_sanitario` entrega el retiro vigente más largo por lote.

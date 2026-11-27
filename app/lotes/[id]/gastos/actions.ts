@@ -17,22 +17,23 @@ export async function guardarGasto(formData: FormData) {
   const fecha = String(formData.get("fecha") ?? "");
   const operacion = String(formData.get("id_operacion") ?? "");
   const descripcion = String(formData.get("descripcion") ?? "").trim() || categoria;
+  const unidad = String(formData.get("unidad") ?? "").trim();
+  const proveedor = String(formData.get("proveedor") ?? "").trim();
+  const obs = String(formData.get("obs") ?? "").trim();
   if (!categorias.includes(categoria)) throw new Error("GRANJA: Elige una categoría de gasto válida.");
   if (!operacion || !Number.isFinite(monto) || monto <= 0) redirect(`/lotes/${encodeURIComponent(idLote)}/gastos?error=${encodeURIComponent("GRANJA: Escribe un total válido o cantidad y precio unitario.")}`);
-  const detalle = [
-    descripcion,
-    cantidad > 0 ? `Cantidad: ${cantidad} ${String(formData.get("unidad") ?? "").trim()}` : "",
-    precio > 0 ? `Precio unitario: $${precio.toFixed(2)}` : "",
-    String(formData.get("proveedor") ?? "").trim() ? `Proveedor: ${String(formData.get("proveedor")).trim()}` : "",
-    String(formData.get("obs") ?? "").trim() ? `Observación: ${String(formData.get("obs")).trim()}` : "",
-  ].filter(Boolean).join(" · ");
   const { error } = await supabase.from("gastos_lote").insert({
     id_gasto: `G-${crypto.randomUUID()}`,
     id_lote: idLote,
     fecha,
     categoria,
-    descripcion: detalle,
+    descripcion,
     monto,
+    cantidad: cantidad > 0 ? cantidad : null,
+    unidad: unidad || null,
+    precio_unit: precio > 0 ? precio : null,
+    proveedor: proveedor || null,
+    obs: obs || null,
     estado: String(formData.get("estado") ?? "Pagado") === "Pendiente" ? "Pendiente" : "Pagado",
     num_factura: String(formData.get("num_factura") ?? "").trim() || null,
     id_operacion: operacion,
