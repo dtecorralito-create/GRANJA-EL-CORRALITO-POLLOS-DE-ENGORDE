@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Aviso, Boton, Campo, CampoNumero, Semaforo, Tarjeta } from "@/components/ui";
 import { calcularControl, pesoDeCurva, type PuntoCurva } from "@/lib/peso-control";
@@ -71,7 +70,6 @@ export default function ControlPesoForm(props: Props) {
     <header className="space-y-2">
       <h1 className="text-2xl font-bold">Control semanal de peso</h1>
       <p className="text-base">El control semanal es una muestra para seguir el crecimiento; el pesaje preventa se hace antes de vender, ave por ave, y sirve para calcular la merma.</p>
-      <Link className="enlace-secundario" href={`/lotes/${encodeURIComponent(props.idLote)}/control/preventa`}>Ir al pesaje preventa</Link>
     </header>
 
     {props.error && <Aviso>{props.error}</Aviso>}
