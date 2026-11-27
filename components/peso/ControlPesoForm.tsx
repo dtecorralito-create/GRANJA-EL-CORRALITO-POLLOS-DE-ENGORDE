@@ -71,7 +71,7 @@ export default function ControlPesoForm(props: Props) {
     <header className="space-y-2">
       <h1 className="text-2xl font-bold">Control semanal de peso</h1>
       <p className="text-base">El control semanal es una muestra para seguir el crecimiento; el pesaje preventa se hace antes de vender, ave por ave, y sirve para calcular la merma.</p>
-      <Link className="boton boton-secundario inline-flex min-h-12 items-center" href={`/lotes/${encodeURIComponent(props.idLote)}/control/preventa`}>Pesaje preventa (ave por ave)</Link>
+      <Link className="enlace-secundario" href={`/lotes/${encodeURIComponent(props.idLote)}/control/preventa`}>Ir al pesaje preventa</Link>
     </header>
 
     {props.error && <Aviso>{props.error}</Aviso>}

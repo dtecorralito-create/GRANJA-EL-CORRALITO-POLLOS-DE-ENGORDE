@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Aviso, EstadoVacio, PestanasControl, Tarjeta } from "@/components/ui";
+import { Aviso, EstadoVacio, Tarjeta } from "@/components/ui";
 import { ConfirmarBorradoSanidad } from "@/components/sanidad/ConfirmarBorradoSanidad";
 import { FormularioTratamiento } from "@/components/sanidad/FormularioTratamiento";
 import { exigirUsuario } from "@/lib/auth";
@@ -25,8 +24,6 @@ export default async function Tratamientos({ params, searchParams }: { params: P
   const diasMarcados = new Set((registros ?? []).map((r) => r.fecha));
   const totalMes = hoyGranja().slice(0, 7);
   return <main className="panel space-y-4">
-    <Link href={`/lotes/${encodeURIComponent(id)}/control`}>← Volver a Control</Link>
-    <PestanasControl id={idLote} activa="Tratamientos" />
     {query.error && <Aviso>{query.error}</Aviso>}{query.mensaje && <Aviso tipo="exito">{query.mensaje}</Aviso>}
     {retiro && <Aviso>Retiro sanitario activo por {retiro.producto || "tratamiento"}. No se pueden autorizar ventas hasta el {fechaLegible(retiro.fin)}.</Aviso>}
     <Tarjeta><h1>Tratamientos del lote</h1><p>Registra vacunas, vitaminas, medicinas y otros eventos de sanidad.</p>
