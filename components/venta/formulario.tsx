@@ -24,7 +24,7 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
   const merma = useMemo(() => calcularMerma(pesoVivo, pesoLb, precioNum, promedioPreventa !== null), [pesoVivo, pesoLb, precioNum, promedioPreventa]);
   const total = totalVenta(pesoLb || 0, precioNum || 0);
   const semaforo = merma.semaforo === "verde" ? "Bien" : merma.semaforo === "rojo" ? "Mal" : "Atención";
-  return <Tarjeta><h2>Nueva venta</h2><form action={action} className="rejilla-formulario">
+  return <Tarjeta><h2>Nueva venta</h2><form action={action} className="rejilla-formulario venta-formulario">
     <input type="hidden" name="id_lote" value={loteId} /><IdOperacion valor={idOperacion} />
     <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={fecha} required /></Campo>
     <Campo etiqueta="Cliente (opcional)"><input name="cliente" placeholder="Consumidor final" /></Campo>
@@ -45,6 +45,6 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
       {promedioPreventa === null && <Link href={`/lotes/${encodeURIComponent(loteId)}/control/preventa`}>Hacer pesaje preventa</Link>}
     </section>}
     <input type="hidden" name="modo_peso" value={modoPeso} />
-    <Boton className="campo-completo" type="submit">Guardar venta</Boton>
+    <div className="campo-completo venta-formulario-pie"><Boton className="w-full" type="submit">Guardar venta</Boton></div>
   </form></Tarjeta>;
 }
