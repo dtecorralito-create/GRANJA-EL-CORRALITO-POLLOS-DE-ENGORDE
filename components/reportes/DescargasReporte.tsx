@@ -1,41 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { jsPDF } from "jspdf";
 import type { Reporte } from "@/lib/db/tipos-reportes";
 import { csvReporte } from "@/lib/reportes-calculos";
+import { crearPdfTabular, formatearValorPdf } from "@/lib/pdf-tablas";
 
-export function DescargasReporte({ reporte, lote }: { reporte: Reporte; lote: string }) {
+export function DescargasReporte({ reporte, lote, galpon, fechas, admin = true }: { reporte: Reporte; lote: string; galpon?: string; fechas?: string; admin?: boolean }) {
   const [error, setError] = useState("");
   function descargarPdf() {
     try {
-      const pdf = new jsPDF({ orientation: "landscape", format: "a4" });
-      pdf.setFillColor(22, 50, 66);
-      pdf.rect(0, 0, 297, 30, "F");
-      pdf.setTextColor(255, 255, 255);
-      pdf.setFontSize(17);
-      pdf.text("Granja El Corralito", 14, 13);
-      pdf.setFontSize(11);
-      pdf.text(`${reporte.titulo} · Lote ${lote}`, 14, 22);
-      pdf.setTextColor(25, 35, 45);
-      const anchos = (277 - reporte.columnas.length * 4) / reporte.columnas.length;
-      let y = 39;
-      const dibujar = (fila: string[]) => {
-        let alto = 8;
-        const textos = fila.map((texto) => pdf.splitTextToSize(texto, anchos - 3));
-        alto = Math.max(alto, ...textos.map((x) => x.length * 5 + 3));
-        if (y + alto > 195) { pdf.addPage(); y = 15; }
-        fila.forEach((_, i) => {
-          const x = 10 + i * (anchos + 4);
-          pdf.setDrawColor(205, 215, 220);
-          pdf.rect(x, y, anchos, alto);
-          pdf.text(textos[i], x + 1.5, y + 5);
-        });
-        y += alto;
-      };
-      dibujar(reporte.columnas);
-      reporte.filas.forEach((fila) => dibujar(reporte.columnas.map((columna) => String(fila[columna] ?? "—"))));
-      pdf.save(`${reporte.titulo.toLowerCase().replaceAll(" ", "-")}-${lote}.pdf`);
+      const { tabla, finalizar } = crearPdfTabular({ titulo: reporte.titulo, lote, galpon, fechas, filtros: "Todos los registros" });
+      const columnas = admin ? reporte.columnas : reporte.columnas.filter((columna) => !/(usd|costo|precio|monto|ingreso|saldo|deuda)/i.test(columna));
+      const filas = reporte.filas.map((fila) => columnas.map((columna) => formatearValorPdf(columna, fila[columna])));
+      tabla(columnas, filas, { columnStyles: Object.fromEntries(columnas.map((columna, i) => [i, { halign: /usd|costo|precio|monto|ingreso|saldo|deuda|lb|peso|aves|%/i.test(columna) ? "right" : "left" }])) });
+      finalizar().save(`${reporte.titulo.toLowerCase().replaceAll(" ", "-")}-${lote}.pdf`);
       setError("");
     } catch {
       setError("No se pudo generar el PDF. Intenta de nuevo.");
