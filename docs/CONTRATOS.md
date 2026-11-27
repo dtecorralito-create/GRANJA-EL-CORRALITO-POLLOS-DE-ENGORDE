@@ -132,3 +132,6 @@ Ejemplo desde una acción autenticada: `supabase.rpc('crear_venta', {p_id_venta,
 
 ## Contratos de la Ola B
 Ver docs/contratos/ingresos.md (0010), docs/contratos/conversion.md (sin migración) y docs/contratos/cierre.md (0012). Tipos en lib/db/tipos-*.ts. Aplicadas en Supabase el 27/11/2026.
+
+## Contratos de la Ola C
+Ver docs/contratos/finanzas.md (0013 capital, aplicada 27/11/2026), oc-reportes.md, herramientas.md y parametros.md (sin migración). Tipos en lib/db/tipos-*.ts.
