@@ -25,7 +25,10 @@ export default async function PaginaBodega({ params, searchParams }: { params: P
     <h1>Bodega de alimento</h1>
     <p>Existencias de bodega y movimientos del lote.</p>
     {query.error && <Aviso>{query.error}</Aviso>}{query.mensaje && <Aviso tipo="exito">{query.mensaje}</Aviso>}
-    <Tarjeta><h2>Saldo por tipo</h2><ul>{TIPOS_ALIMENTO.map((tipo) => <li key={tipo}>{tipo}: <strong>{lb(stock[tipo] ?? 0)}</strong> · {((stock[tipo] ?? 0) / lbBulto).toFixed(2)} bultos</li>)}</ul></Tarjeta>
+    <Tarjeta><h2>Saldo por tipo</h2><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{TIPOS_ALIMENTO.map((tipo) => {
+      const fila = (bodega ?? []).find((item) => item.tipo_alimento === tipo);
+      return <article key={tipo} className="rounded-xl border border-white/70 bg-white/70 p-4 shadow-sm"><h3>{tipo}</h3><p className="tabular-nums"><strong>{lb(stock[tipo] ?? 0)}</strong></p><p className="tabular-nums">{((stock[tipo] ?? 0) / lbBulto).toFixed(2)} bultos</p>{perfil.rol === "admin" && <p className="tabular-nums">Costo promedio: {fila?.costo_promedio_lb == null ? "Sin compras" : `$${Number(fila.costo_promedio_lb).toFixed(4)}/lb`}</p>}</article>;
+    })}</div></Tarjeta>
     {perfil.rol === "admin" && <FormularioCompra idLote={id} fecha={hoyGranja()} lbPorBulto={lbBulto} idOperacion={query.id_operacion ?? randomUUID()} />}
     {lote.estado === "Activo" && <FormularioEntrega idLote={id} fecha={hoyGranja()} stock={stock} idOperacion={randomUUID()} lbPorBulto={lbBulto} />}
     {perfil.rol === "admin" && <Tarjeta><h2>Historial de compras</h2>{compras?.length ? <ul>{compras.map((c) => <li key={c.id_compra}>{c.fecha} · {c.tipo_alimento} · {c.cantidad} {c.unidad} · {lb(Number(c.cantidad_lb))} · ${Number(c.costo_total).toFixed(2)} · ${Number(c.costo_lb).toFixed(4)}/lb {c.proveedor ? `· ${c.proveedor}` : ""}</li>)}</ul> : <EstadoVacio titulo="Sin compras" detalle="Las compras registradas aparecerán aquí." />}</Tarjeta>}

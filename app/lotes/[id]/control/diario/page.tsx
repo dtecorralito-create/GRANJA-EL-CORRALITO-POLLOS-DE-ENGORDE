@@ -10,25 +10,28 @@ import { FormularioDiario } from "@/components/diario/FormularioDiario";
 export default async function DiarioLote({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const id = decodeURIComponent((await params).id);
   const [{ perfil, supabase }, query] = await Promise.all([exigirUsuario(), searchParams]);
-  const [{ data: lote }, { data: resumen }, { data: registros }, { data: curva }, { data: parametros }] = await Promise.all([
+  const [{ data: lote }, { data: resumen }, { data: registros }, { data: curva }, { data: parametros }, { data: bodega }] = await Promise.all([
     supabase.from("v_lotes").select("id_lote,fecha_ingreso,genetica,estado").eq("id_lote", id).maybeSingle(),
     supabase.from("v_lotes_resumen").select("aves_vivas").eq("id_lote", id).maybeSingle(),
     supabase.from("registro_diario").select("*").eq("id_lote", id).order("fecha", { ascending: false }).order("created_at", { ascending: false }).limit(7),
     supabase.from("tabla_referencia").select("genetica,edad_dias,peso_lb,consumo_dia_lb,consumo_acum_lb").order("edad_dias"),
     supabase.from("parametros").select("nombre,valor").in("nombre", ["EDAD_INGRESO_DIAS", "CONSUMO_DESV_VERDE", "CONSUMO_DESV_ROJO", "TEMP_AMPLITUD_VERDE", "TEMP_AMPLITUD_ROJO"]),
+    supabase.from("v_bodega_alimento").select("tipo_alimento,saldo_lb"),
   ]);
   if (!lote) notFound();
   const p = Object.fromEntries((parametros ?? []).map((x) => [x.nombre, Number(x.valor)]));
   const ultimos = registros ?? [];
   const ultimo = ultimos[0];
   const vivas = Number(resumen?.aves_vivas ?? 0);
+  const edadActual = edadOperacion(lote.fecha_ingreso, hoyGranja(), p.EDAD_INGRESO_DIAS ?? 1);
+  const tipoActual = edadActual <= 7 ? "Preinicial" : edadActual <= 21 ? "Inicial" : "Engorde";
   const edad = ultimo ? edadOperacion(lote.fecha_ingreso, ultimo.fecha, p.EDAD_INGRESO_DIAS ?? 1) : 0;
   const ref = referencia(curva ?? [], lote.genetica, edad, "consumo_dia_lb");
   const analisis = ultimo ? analisisDiario(Number(ultimo.consumo_alimento_lb ?? 0), vivas, ref, ultimo.temp_min_c == null ? null : Number(ultimo.temp_min_c), ultimo.temp_max_c == null ? null : Number(ultimo.temp_max_c), p.CONSUMO_DESV_VERDE ?? 10, p.CONSUMO_DESV_ROJO ?? 20, p.TEMP_AMPLITUD_VERDE ?? 5, p.TEMP_AMPLITUD_ROJO ?? 7) : null;
   return <main className="panel panel-formulario">
     <CabeceraFormulario titulo="Registro diario" detalle={`${id} · ${lote.genetica} · ${vivas.toLocaleString("es-EC")} aves vivas`} tema="alimento" />
     {query.error && <Aviso>{query.error}</Aviso>}
-    <FormularioDiario idLote={id} hoy={hoyGranja()} idRegistro={randomUUID()} activo={lote.estado === "Activo"} />
+    <FormularioDiario idLote={id} hoy={hoyGranja()} idRegistro={randomUUID()} activo={lote.estado === "Activo"} stock={Object.fromEntries((bodega ?? []).map((fila) => [fila.tipo_alimento, Number(fila.saldo_lb)]))} tipoInicial={tipoActual} />
     {analisis && ultimo && <Tarjeta>
       <h2>Análisis del día · {analisis.frase}</h2><Semaforo estado={analisis.estado === "Mal" ? "Mal" : analisis.estado === "Atención" ? "Atención" : "Bien"} />
       <p>{analisis.revisar}</p>

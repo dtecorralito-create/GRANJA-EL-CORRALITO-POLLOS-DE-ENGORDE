@@ -1,18 +1,29 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Aviso, Boton, Campo, CampoNumero, Chips, Tarjeta } from "@/components/ui";
+import { Aviso, Boton, Campo, CampoNumero, Tarjeta } from "@/components/ui";
 import { guardarDiario, type EstadoDiario } from "@/app/lotes/[id]/control/diario/actions";
 
 const inicial: EstadoDiario = {};
-const tipos = ["Preiniciador", "Iniciador", "Crecimiento", "Engorde", "Finalizador"] as const;
+const tipos = ["Preinicial", "Inicial", "Crecimiento", "Engorde", "Finalizador"] as const;
 
-export function FormularioDiario({ idLote, hoy, idRegistro, activo }: { idLote: string; hoy: string; idRegistro: string; activo: boolean }) {
+export function FormularioDiario({ idLote, hoy, idRegistro, activo, stock, tipoInicial }: { idLote: string; hoy: string; idRegistro: string; activo: boolean; stock: Record<string, number>; tipoInicial: string }) {
   const [estado, accion, pendiente] = useActionState(guardarDiario, inicial);
   const idRegistroRef = useRef<HTMLInputElement>(null);
+  const idOperacionRef = useRef<HTMLInputElement>(null);
+  const [tipo, setTipo] = useState(tipoInicial);
+  const [entregar, setEntregar] = useState(false);
+  const [cantidadBodega, setCantidadBodega] = useState("");
+  const saldo = stock[tipo] ?? 0;
+  const restante = useMemo(() => saldo - (Number(cantidadBodega) || 0), [saldo, cantidadBodega]);
+  const sinCompra = saldo <= 0;
   useEffect(() => {
-    if (estado.exito && idRegistroRef.current) idRegistroRef.current.value = crypto.randomUUID();
+    if (estado.exito && idRegistroRef.current && idOperacionRef.current) {
+      const id = crypto.randomUUID();
+      idRegistroRef.current.value = id;
+      idOperacionRef.current.value = id;
+    }
   }, [estado.exito]);
   return <Tarjeta>
     <p>Anota el alimento consumido hoy. También puedes guardar una observación sin consumo.</p>
@@ -22,10 +33,16 @@ export function FormularioDiario({ idLote, hoy, idRegistro, activo }: { idLote: 
     <form action={accion} className="rejilla-formulario">
       <input type="hidden" name="id_lote" value={idLote} />
       <input ref={idRegistroRef} type="hidden" name="id_registro" defaultValue={idRegistro} />
+      <input ref={idOperacionRef} type="hidden" name="id_operacion" defaultValue={idRegistro} />
       <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={hoy} max={hoy} required disabled={!activo} /></Campo>
       <CampoNumero etiqueta="Consumo de alimento" unidad="lb o g" name="consumo" type="number" min="0" step="any" disabled={!activo} />
-      <div className="campo-completo"><Chips etiqueta="Unidad del consumo" name="unidad" opciones={["lb", "g"]} /></div>
-      <div className="campo-completo"><Chips etiqueta="Tipo de alimento" name="tipo_alimento" opciones={tipos} /></div>
+      <div className="campo-completo"><Campo etiqueta="Unidad del consumo"><select name="unidad" defaultValue="lb"><option value="lb">Libras (lb)</option><option value="g">Gramos (g)</option></select></Campo></div>
+      <div className="campo-completo"><Campo etiqueta="Tipo de alimento"><select name="tipo_alimento" value={tipo} onChange={(e) => setTipo(e.target.value)}>{tipos.map((t) => <option key={t}>{t}</option>)}</select></Campo><p className="tabular-nums">En bodega: {saldo.toFixed(2)} lb ({(saldo / 100).toFixed(2)} bultos)</p></div>
+      <div className="campo-completo rounded-xl border border-slate-200 p-4">
+        <label className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" name="entregar_bodega" checked={entregar} onChange={(e) => setEntregar(e.target.checked)} disabled={!activo || sinCompra} />Entregar alimento desde bodega</label>
+        {entregar && <><CampoNumero etiqueta="Alimento entregado hoy" unidad="lb" name="cantidad_bodega" type="number" inputMode="decimal" min="0.01" max={saldo} step="any" value={cantidadBodega} onChange={(e) => setCantidadBodega(e.target.value)} required /><p aria-live="polite" className="tabular-nums">Quedarán {Math.max(0, restante).toFixed(2)} lb ({(Math.max(0, restante) / 100).toFixed(2)} bultos) de {tipo}.</p></>}
+        {sinCompra && <Aviso>No hay compras de {tipo} en bodega. <Link href={`/lotes/${encodeURIComponent(idLote)}/alimento`}>Ir a Bodega › Registrar compra</Link></Aviso>}
+      </div>
       <CampoNumero etiqueta="Agua" unidad="L" name="agua" type="number" min="0" step="any" disabled={!activo} />
       <CampoNumero etiqueta="Temperatura mínima" unidad="°C" name="temp_min" type="number" min="0" max="50" step="any" disabled={!activo} />
       <CampoNumero etiqueta="Temperatura máxima" unidad="°C" name="temp_max" type="number" min="0" max="50" step="any" disabled={!activo} />
