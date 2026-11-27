@@ -1,0 +1,6 @@
+﻿import type { IndicadorProductivo, EstadoIndicador } from "@/lib/como-va-calculos";
+const colores: Record<EstadoIndicador, string> = { verde: "border-emerald-200 bg-emerald-50 text-emerald-900", amarillo: "border-amber-200 bg-amber-50 text-amber-900", rojo: "border-rose-200 bg-rose-50 text-rose-900", info: "border-slate-200 bg-white/75 text-slate-800" };
+const etiqueta: Record<EstadoIndicador, string> = { verde: "Bien", amarillo: "Atención", rojo: "Revisar", info: "Sin dato" };
+export function IndicadoresComoVa({ indicadores }: { indicadores: IndicadorProductivo[] }) {
+  return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{indicadores.map((item) => <article key={item.nombre} className={`rounded-xl border p-4 shadow-sm ${colores[item.estado]}`}><div className="flex items-start justify-between gap-2"><h2 className="font-semibold">{item.nombre}</h2><span className="shrink-0 rounded-full bg-white/70 px-2 py-1 text-xs font-medium">{etiqueta[item.estado]}</span></div><p className="mt-3 text-2xl font-semibold tabular-nums">{item.valor == null ? "—" : item.valor.toLocaleString("es-EC", { maximumFractionDigits: 2 })} <span className="text-sm font-normal">{item.unidad}</span></p><p className="mt-2 text-sm opacity-80">{item.descripcion}</p></article>)}</div>;
+}
