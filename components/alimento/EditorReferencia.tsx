@@ -15,7 +15,7 @@ export function EditorReferencia({ geneticaInicial, geneticas, filas }: { geneti
     if (window.confirm(`¿Guardar ${actuales.length} filas de la curva ${genetica}?`)) await guardarCurva(formData);
   };
   return <div className="space-y-4">
-    <label className="grid max-w-sm gap-1 font-medium">Genética<select className="min-h-12 rounded-md border px-3 text-base" value={genetica} onChange={(evento) => setGenetica(evento.target.value)}>
+    <label className="grid max-w-sm gap-1 font-medium">Genética<select className="min-h-12 rounded-md border px-3 text-base" value={genetica} onChange={(evento) => { const elegida = evento.target.value; if (!filasEditables.some((fila) => fila.genetica === elegida)) { const estandar = filasEditables.filter((fila) => fila.genetica === "ESTANDAR"); setFilasEditables((actual) => [...actual, ...estandar.map((fila) => ({ ...fila, genetica: elegida }))]); } setGenetica(elegida); }}>
       {geneticas.map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
     </select></label>
     <form action={guardar} className="space-y-4">

@@ -1,3 +1,5 @@
+import { curvaDeGenetica } from "@/lib/curva-referencia";
+
 export const GRAMOS_POR_LIBRA = 453.59237;
 export const LIBRAS_POR_BULTO = 100;
 
@@ -19,8 +21,8 @@ function interpolar(puntos: { dia: number; consumo: number }[], dia: number): nu
 }
 
 export function consumoEnDia(curva: FilaCurva[], genetica: string, dia: number): number {
-  const seleccion = curva.filter((fila) => fila.genetica === genetica && fila.consumo_dia_lb !== null)
-    .sort((a, b) => a.edad_dias - b.edad_dias)
+  const seleccion = curvaDeGenetica(curva, genetica)
+    .filter((fila) => fila.consumo_dia_lb !== null)
     .map((fila) => ({ dia: fila.edad_dias, consumo: Number(fila.consumo_dia_lb) }));
   return interpolar(seleccion, dia);
 }

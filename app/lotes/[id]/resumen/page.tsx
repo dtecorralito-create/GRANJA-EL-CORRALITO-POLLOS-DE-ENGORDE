@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { curvaDeGenetica } from "@/lib/curva-referencia";
 import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja, edadLote } from "@/lib/lotes";
 import { calcularDkpis } from "@/lib/dkpi-calculos";
@@ -22,10 +23,11 @@ export default async function PaginaResumen({ params }: { params: Promise<{ id: 
   ]);
   if (!lote) notFound();
   const [{ data: referencias }, { data: gastos }, { data: sanidad }] = await Promise.all([
-    supabase.from("tabla_referencia").select("edad_dias,peso_lb").eq("genetica", lote.genetica),
+    supabase.from("tabla_referencia").select("genetica,edad_dias,peso_lb"),
     admin ? supabase.from("gastos_lote").select("categoria,monto").eq("id_lote", id) : Promise.resolve({ data: [] }),
     admin ? supabase.from("v_sanidad_admin").select("monto_usd").eq("id_lote", id) : Promise.resolve({ data: [] }),
   ]);
+  const curvaLote = curvaDeGenetica(referencias ?? [], lote.genetica);
   const fin = lote.estado === "Cerrado" && lote.fecha_cierre ? lote.fecha_cierre : hoyGranja();
   const dias = Math.max(0, edadLote(lote.fecha_ingreso, fin) - 1);
   const edad = edadLote(lote.fecha_ingreso, fin);
@@ -39,7 +41,7 @@ export default async function PaginaResumen({ params }: { params: Promise<{ id: 
   const entregasLb = (entregas ?? []).reduce((s, e) => s + Number(e.cantidad_lb), 0);
   const avesVivas = Number(resumen?.aves_vivas ?? Math.max(0, lote.aves_iniciales - Number(resumen?.bajas ?? 0) - Number(resumen?.vendidas ?? 0)));
   const mortalidad = (bajas ?? []).reduce((s, r) => s + Number(r.num_ave ?? 1), 0);
-  const pesoDatos = [{ fecha: lote.fecha_ingreso, edad: 0, peso: Number(lote.peso_inicial_lb ?? 0), esperado: Number(referencias?.find((r) => r.edad_dias === 0)?.peso_lb ?? 0) || null }, ...(pesos ?? []).map((x) => ({ fecha: x.fecha, edad: Number(x.edad_dias), peso: Number(x.peso_prom_lb), esperado: x.peso_ref_lb == null ? Number(referencias?.find((r) => r.edad_dias === x.edad_dias)?.peso_lb ?? 0) || null : Number(x.peso_ref_lb) }))];
+  const pesoDatos = [{ fecha: lote.fecha_ingreso, edad: 0, peso: Number(lote.peso_inicial_lb ?? 0), esperado: Number(curvaLote.find((r) => r.edad_dias === 0)?.peso_lb ?? 0) || null }, ...(pesos ?? []).map((x) => ({ fecha: x.fecha, edad: Number(x.edad_dias), peso: Number(x.peso_prom_lb), esperado: x.peso_ref_lb == null ? Number(curvaLote.find((r) => r.edad_dias === x.edad_dias)?.peso_lb ?? 0) || null : Number(x.peso_ref_lb) }))];
   const datos = calcularDkpis({
     avesIniciales: Number(lote.aves_iniciales), bajas: mortalidad, cerrado: lote.estado === "Cerrado", avesVivas,
     ventas: ventasK, pesoInicial: Number(lote.peso_inicial_lb ?? 0), pesos: pesoDatos,

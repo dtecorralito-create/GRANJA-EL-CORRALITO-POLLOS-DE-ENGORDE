@@ -1,4 +1,5 @@
 ﻿import { exigirUsuario } from "@/lib/auth";
+import { curvaDeGenetica } from "@/lib/curva-referencia";
 import { notFound } from "next/navigation";
 import { hoyGranja } from "@/lib/lotes";
 import { calcularConversionSemanal } from "@/lib/conversion-calculos";
@@ -21,8 +22,7 @@ export default async function PaginaConversion({ params }: { params: Promise<{ i
   const lote = loteRes.data; if (!lote) notFound();
   const parametros = Object.fromEntries((parametrosRes.data ?? []).map((r) => [r.nombre, Number(r.valor)]));
   const referenciasRaw = curvaRes.data ?? [];
-  const propias = referenciasRaw.filter((r) => r.genetica === lote.genetica);
-  const referencias = (propias.length ? propias : referenciasRaw.filter((r) => r.genetica === "ESTANDAR")) as ReferenciaConversion[];
+  const referencias = curvaDeGenetica(referenciasRaw, lote.genetica) as ReferenciaConversion[];
   const semanas = calcularConversionSemanal({ ingreso: lote.fecha_ingreso, fechaFin: lote.estado === "Cerrado" && lote.fecha_cierre ? lote.fecha_cierre : hoyGranja(), edadIngreso: parametros.EDAD_INGRESO_DIAS ?? 1, pesoInicial: Number(lote.peso_inicial_lb ?? 0), avesIniciales: Number(lote.aves_iniciales), bajasPorFecha: (bajasRes.data ?? []).map((b) => ({ fecha: b.fecha, cantidad: 1 })), registros: diariosRes.data ?? [], entregas: entregasRes.data ?? [], controles: (controlesRes.data ?? []).map((c) => ({ fecha: c.fecha, edad_dias: Number(c.edad_dias), peso_prom_lb: Number(c.peso_prom_lb) })), referencias, verde: parametros.CONV_SEMANA_VERDE ?? 10, rojo: parametros.CONV_SEMANA_ROJO ?? 20 });
   const ultima = [...semanas].reverse().find((s) => s.acumulada != null);
   const vivas = Number(resumenRes.data?.aves_vivas ?? 0);

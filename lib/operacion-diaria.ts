@@ -1,4 +1,5 @@
 import type { TablaReferencia } from "@/lib/db/tipos";
+import { curvaDeGenetica } from "@/lib/curva-referencia";
 
 export type Estado = "Bien" | "Atención" | "Mal" | "Sin datos";
 
@@ -8,8 +9,7 @@ export function edadOperacion(ingreso: string, fecha: string, edadIngreso = 1): 
 }
 
 export function referencia(curva: TablaReferencia[], genetica: string, edad: number, campo: "peso_lb" | "consumo_dia_lb" = "peso_lb"): number {
-  const propias = curva.filter((x) => x.genetica === genetica);
-  const filas = (propias.length ? propias : curva.filter((x) => x.genetica === "ESTANDAR")).sort((a, b) => a.edad_dias - b.edad_dias);
+  const filas = curvaDeGenetica(curva, genetica);
   const pts = filas.map((x) => [x.edad_dias, x[campo]] as const).filter((x): x is readonly [number, number] => x[1] != null);
   if (!pts.length) return 0;
   if (pts.length === 1 || edad <= pts[0][0]) return pts[0][1];

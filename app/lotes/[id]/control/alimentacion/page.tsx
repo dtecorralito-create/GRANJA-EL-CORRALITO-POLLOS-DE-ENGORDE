@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { curvaDeGenetica } from "@/lib/curva-referencia";
 import { notFound } from "next/navigation";
 import { Tarjeta } from "@/components/ui";
 import { exigirUsuario } from "@/lib/auth";
@@ -27,7 +28,7 @@ export default async function ControlAlimentacion({ params, searchParams }: { pa
   const objetivo = Number.isInteger(objetivoPedido) && objetivoPedido >= 20 && objetivoPedido <= 90 ? objetivoPedido : objetivoBase;
   const aves = Number(resumen?.aves_vivas ?? lote.aves_iniciales);
   const bulto = Number(parametros?.find((p) => p.nombre === "BULTO_LB")?.valor ?? 100);
-  const curvaLote = curva.filter((fila) => fila.genetica === lote.genetica);
+  const curvaLote = curvaDeGenetica(curva, lote.genetica);
   const plan = calcularPlanAlimento(curvaLote, lote.genetica, edad, objetivo, aves, bulto);
   const existeCurva = curvaLote.length > 0;
   const saldoBodega = (bodega ?? []).reduce((suma, fila) => suma + Number(fila.saldo_lb ?? 0), 0);

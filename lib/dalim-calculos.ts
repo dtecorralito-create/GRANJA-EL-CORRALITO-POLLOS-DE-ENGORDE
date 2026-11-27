@@ -1,3 +1,5 @@
+import { curvaDeGenetica } from "@/lib/curva-referencia";
+
 export const GRAMOS_POR_LIBRA_DALIM = 453.59237;
 
 export type FilaCurvaDalim = {
@@ -19,7 +21,7 @@ export function acumularConsumoReferencia(filas: FilaCurvaDalim[]) {
 }
 
 export function interpolarReferencia(filas: FilaCurvaDalim[], genetica: string, edad: number) {
-  const curva = filas.filter((fila) => fila.genetica === genetica).sort((a, b) => a.edad_dias - b.edad_dias);
+  const curva = curvaDeGenetica(filas, genetica);
   if (!curva.length) return null;
   const exacta = curva.find((fila) => fila.edad_dias === edad);
   if (exacta) return exacta;

@@ -1,4 +1,5 @@
 import { GRAMOS_POR_LIBRA } from "@/lib/alimento";
+import { curvaDeGenetica } from "@/lib/curva-referencia";
 
 export type PuntoCurva = { genetica: string; edad_dias: number; peso_lb: number | null };
 export type ControlPeso = {
@@ -28,9 +29,7 @@ export function edadEnDias(ingreso: string, fecha: string, edadIngreso = 1): num
 }
 
 export function pesoDeCurva(filas: PuntoCurva[], genetica: string, edad: number): number {
-  const propias = filas.filter((fila) => fila.genetica === genetica && fila.peso_lb != null);
-  const estandar = filas.filter((fila) => fila.genetica === "ESTANDAR" && fila.peso_lb != null);
-  const puntos = (propias.length ? propias : estandar).sort((a, b) => a.edad_dias - b.edad_dias);
+  const puntos = curvaDeGenetica(filas, genetica).filter((fila) => fila.peso_lb != null);
   if (!puntos.length) return 0;
   if (puntos.length === 1 || edad <= puntos[0].edad_dias) return Number(puntos[0].peso_lb);
   for (let i = 1; i < puntos.length; i++) {

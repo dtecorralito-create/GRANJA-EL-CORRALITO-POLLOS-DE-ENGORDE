@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { curvaDeGenetica } from "@/lib/curva-referencia";
 import { notFound } from "next/navigation";
 import { CalendarDays, ClipboardList, Drumstick, Package, Scale, Warehouse } from "lucide-react";
 import { exigirUsuario } from "@/lib/auth";
@@ -29,7 +30,7 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
     supabase.from("v_lotes_resumen").select("bajas,vendidas,aves_vivas").eq("id_lote", id).maybeSingle(),
     supabase.from("bajas").select("fecha,num_ave").eq("id_lote", id),
     supabase.from("control_peso").select("edad_dias,peso_prom_lb").eq("id_lote", id).order("edad_dias"),
-    supabase.from("tabla_referencia").select("edad_dias,peso_lb").eq("genetica", "Cobb 500").order("edad_dias"),
+    supabase.from("tabla_referencia").select("genetica,edad_dias,peso_lb").order("edad_dias"),
     supabase.from("registro_diario").select("fecha,consumo_alimento_lb").eq("id_lote", id).gte("fecha", hoyISOdesdeSieteDias(hoy)),
     supabase.from("parametros").select("nombre,valor"),
   ]);
@@ -53,8 +54,9 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
   const etapa = datosEtapa(lote.fecha_ingreso, fechaFin, diasObjetivo, parametrosEtapaDesdeFilas(parametros ?? []));
   const fechaSacrificio = new Date(`${lote.fecha_ingreso}T12:00:00Z`);
   fechaSacrificio.setUTCDate(fechaSacrificio.getUTCDate() + diasObjetivo - 1);
-  const mapaCobb = new Map((referencias ?? []).map((fila) => [Number(fila.edad_dias), Number(fila.peso_lb) * GRAMOS_POR_LIBRA]));
-  const edades = new Set([...(pesos ?? []).map((fila) => Number(fila.edad_dias)), ...(referencias ?? []).map((fila) => Number(fila.edad_dias))]);
+  const curvaLote = curvaDeGenetica(referencias ?? [], lote.genetica);
+  const mapaCobb = new Map(curvaLote.map((fila) => [Number(fila.edad_dias), Number(fila.peso_lb) * GRAMOS_POR_LIBRA]));
+  const edades = new Set([...(pesos ?? []).map((fila) => Number(fila.edad_dias)), ...curvaLote.map((fila) => Number(fila.edad_dias))]);
   const pesoReal = new Map((pesos ?? []).map((fila) => [Number(fila.edad_dias), Number(fila.peso_prom_lb) * GRAMOS_POR_LIBRA]));
   const graficaPeso = [...edades].sort((a, b) => a - b).map((edad) => ({ edad, real: pesoReal.get(edad) ?? null, cobb: mapaCobb.get(edad) ?? null }));
   const consumo = prepararConsumoSemanal(diarios ?? [], hoy);

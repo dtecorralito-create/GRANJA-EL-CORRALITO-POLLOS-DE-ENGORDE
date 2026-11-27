@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { curvaDeGenetica } from "@/lib/curva-referencia";
 import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja } from "@/lib/lotes";
 import { calcularIndicadoresGenerales, porcentajeMortalidad, resumirImportes } from "@/lib/inicio-dashboard";
@@ -59,7 +60,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ v
       const pesoLote = (pesos ?? []).filter((fila) => fila.id_lote === lote.id_lote);
       const ultimo = pesoLote.at(-1);
       const edad = Number(ultimo?.edad_dias ?? 0);
-      const curva = Number((referencias ?? []).find((fila) => fila.genetica === lote.genetica && fila.edad_dias === edad)?.peso_lb ?? 0);
+      const curva = Number(curvaDeGenetica(referencias ?? [], lote.genetica).find((fila) => fila.edad_dias === edad)?.peso_lb ?? 0);
       const resumen = resumenes?.find((fila) => fila.id_lote === lote.id_lote);
       return {
         id_lote: lote.id_lote,
@@ -72,7 +73,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ v
       const id = lote.id_lote;
       const resumen = resumenes?.find((fila) => fila.id_lote === id);
       const ultimo = (pesos ?? []).filter((fila) => fila.id_lote === id).at(-1);
-      const ref = (referencias ?? []).find((fila) => fila.genetica === lote.genetica && fila.edad_dias === Number(ultimo?.edad_dias ?? 0));
+      const ref = curvaDeGenetica(referencias ?? [], lote.genetica).find((fila) => fila.edad_dias === Number(ultimo?.edad_dias ?? 0));
       return {
         avesIniciales: Number(lote.aves_iniciales), bajas: Number(resumen?.bajas ?? 0), vendidas: Number(resumen?.vendidas ?? 0),
         avesVivas: Number(resumen?.aves_vivas ?? lote.aves_iniciales), pesoInicial: Number(lote.peso_inicial_lb ?? 0),
