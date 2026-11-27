@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aLibras, calcularControl, edadEnDias, pesoDeCurva } from "@/lib/peso-control";
+import { aLibras, calcularControl, calcularIndicadoresControl, calcularMuestraInicial, edadEnDias, pesoDeCurva } from "@/lib/peso-control";
 
 const curva = [
   { genetica: "Cobb 500", edad_dias: 0, peso_lb: 0.1 },
@@ -10,6 +10,19 @@ const curva = [
 describe("control semanal de peso", () => {
   it("convierte gramos a libras con el factor exacto", () => {
     expect(aLibras(453.59237, "g")).toBeCloseTo(1, 10);
+  });
+
+  it("calcula promedio individual desde gramos de una muestra inicial", () => {
+    const calculo = calcularMuestraInicial(2200, 10, "g");
+    expect(calculo.totalLb).toBeCloseTo(2200 / 453.59237, 10);
+    expect(calculo.promedioLb).toBeCloseTo(220 / 453.59237, 10);
+    expect(calculo.promedioG).toBeCloseTo(220, 10);
+  });
+
+  it("calcula GDP y biomasa del historial sin columnas almacenadas", () => {
+    const indicadores = calcularIndicadoresControl({ peso: 1.2, pesoAnterior: 0.8, dias: 7, avesVivas: 90 });
+    expect(indicadores.gdp).toBeCloseTo(0.4 / 7, 12);
+    expect(indicadores.biomasa).toBe(108);
   });
 
   it("calcula edad del lote con edad de ingreso configurable", () => {

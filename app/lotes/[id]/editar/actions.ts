@@ -19,7 +19,7 @@ export async function actualizarLote(id: string, formData: FormData) {
     redirect(`/lotes/${encodeURIComponent(id)}/editar?error=datos`);
   if (!puedeReducirAves(validacion.datos.aves_iniciales, 0, 0))
     redirect(`/lotes/${encodeURIComponent(id)}/editar?error=aves`);
-  const { peso_inicial_lb, peso_inicial, unidad_peso, ...datos } =
+  const { peso_inicial_lb, ...datos } =
     validacion.datos;
   const { error } = await supabase
     .from("lotes")

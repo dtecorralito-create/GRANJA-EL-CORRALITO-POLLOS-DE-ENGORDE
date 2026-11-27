@@ -4,6 +4,7 @@ import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja, edadLote } from "@/lib/lotes";
 import { calcularDkpis } from "@/lib/dkpi-calculos";
 import { PanelKpis } from "@/components/kpis/PanelKpis";
+import { costoPollitoPorAve } from "@/lib/lotes";
 
 export default async function PaginaResumen({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -41,7 +42,7 @@ export default async function PaginaResumen({ params }: { params: Promise<{ id: 
   const entregasLb = (entregas ?? []).reduce((s, e) => s + Number(e.cantidad_lb), 0);
   const avesVivas = Number(resumen?.aves_vivas ?? Math.max(0, lote.aves_iniciales - Number(resumen?.bajas ?? 0) - Number(resumen?.vendidas ?? 0)));
   const mortalidad = (bajas ?? []).reduce((s, r) => s + Number(r.num_ave ?? 1), 0);
-  const pesoDatos = [{ fecha: lote.fecha_ingreso, edad: 0, peso: Number(lote.peso_inicial_lb ?? 0), esperado: Number(curvaLote.find((r) => r.edad_dias === 0)?.peso_lb ?? 0) || null }, ...(pesos ?? []).map((x) => ({ fecha: x.fecha, edad: Number(x.edad_dias), peso: Number(x.peso_prom_lb), esperado: x.peso_ref_lb == null ? Number(curvaLote.find((r) => r.edad_dias === x.edad_dias)?.peso_lb ?? 0) || null : Number(x.peso_ref_lb) }))];
+  const pesoDatos = (pesos?.length ? pesos.map((x) => ({ fecha: x.fecha, edad: Number(x.edad_dias), peso: Number(x.peso_prom_lb), esperado: x.peso_ref_lb == null ? Number(curvaLote.find((r) => r.edad_dias === x.edad_dias)?.peso_lb ?? 0) || null : Number(x.peso_ref_lb) })) : [{ fecha: lote.fecha_ingreso, edad: 0, peso: Number(lote.peso_inicial_lb ?? 0), esperado: Number(curvaLote.find((r) => r.edad_dias === 0)?.peso_lb ?? 0) || null }]);
   const datos = calcularDkpis({
     avesIniciales: Number(lote.aves_iniciales), bajas: mortalidad, cerrado: lote.estado === "Cerrado", avesVivas,
     ventas: ventasK, pesoInicial: Number(lote.peso_inicial_lb ?? 0), pesos: pesoDatos,
@@ -65,5 +66,5 @@ export default async function PaginaResumen({ params }: { params: Promise<{ id: 
     resumen: { cv: datos.resumen.cv },
     ...(admin ? { finanzas: datos.finanzas } : {}),
   };
-  return <main className="space-y-5 p-4 sm:p-6"><PanelKpis datos={datosPanel} admin={admin}/></main>;
+  return <main className="space-y-5 p-4 sm:p-6">{admin && <section className="tarjeta p-4"><p className="text-sm text-muted-foreground">Costo por pollito</p><p className="tabular-nums text-2xl font-semibold">${costoPollitoPorAve(Number((lote as typeof lote & { costo_pollito_total?: number }).costo_pollito_total ?? 0), Number(lote.aves_iniciales)).toFixed(2)}</p></section>}<PanelKpis datos={datosPanel} admin={admin}/></main>;
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   codigoGenetica,
+  costoPollitoPorAve,
   edadLote,
   etapaDeDia,
   etapas,
@@ -144,4 +145,10 @@ describe("reducir aves iniciales", () => {
     expect(puedeReducirAves(100, 30, 20)).toBe(true));
   it("rechaza si baja de lo ya salido", () =>
     expect(puedeReducirAves(40, 30, 20)).toBe(false));
+});
+
+describe("costo por pollito", () => {
+  it("divide el costo general entre las aves iniciales", () => {
+    expect(costoPollitoPorAve(1250, 500)).toBe(2.5);
+  });
 });

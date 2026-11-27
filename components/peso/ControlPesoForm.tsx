@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Aviso, Boton, Campo, CampoNumero, Semaforo, Tarjeta } from "@/components/ui";
-import { calcularControl, pesoDeCurva, type PuntoCurva } from "@/lib/peso-control";
+import { calcularControl, calcularIndicadoresControl, pesoDeCurva, type PuntoCurva } from "@/lib/peso-control";
 import { guardarControlPeso } from "@/app/lotes/[id]/control/pesos/actions";
 import GraficaPeso from "@/app/lotes/[id]/resumen/GraficaPeso";
 
@@ -27,9 +27,6 @@ type Props = {
     peso_prom_lb: number | null;
     peso_ref_lb: number | null;
     desviacion_pct: number | null;
-    gdp_lb: number | null;
-    aves_vivas: number | null;
-    biomasa_lb: number | null;
     obs: string | null;
   }[];
   avesVivas: number;
@@ -103,8 +100,7 @@ export default function ControlPesoForm(props: Props) {
         {[...controlesOrdenados].reverse().map((control, index) => {
           const anterior = controlesOrdenados[controlesOrdenados.indexOf(control) - 1];
           const dias = anterior ? Math.max(0, Math.round((Date.parse(`${control.fecha}T00:00:00Z`) - Date.parse(`${anterior.fecha}T00:00:00Z`)) / 86400000)) : Number(control.edad_dias ?? 0);
-          const gdp = dias > 0 ? (Number(control.peso_prom_lb ?? 0) - Number(anterior?.peso_prom_lb ?? props.pesoInicial)) / dias : 0;
-          const biomasa = Number(control.aves_vivas ?? props.avesVivas) * Number(control.peso_prom_lb ?? 0);
+          const { gdp, biomasa } = calcularIndicadoresControl({ peso: Number(control.peso_prom_lb ?? 0), pesoAnterior: Number(anterior?.peso_prom_lb ?? props.pesoInicial), dias, avesVivas: props.avesVivas });
           const diasObjetivo = Number(control.peso_prom_lb ?? 0) >= props.objetivo ? 0 : gdp > 0 ? Math.ceil((props.objetivo - Number(control.peso_prom_lb ?? 0)) / gdp) : null;
           const desviacion = Number(control.desviacion_pct ?? 0);
           const estado: "Bien" | "Atención" | "Mal" = Math.abs(desviacion) <= props.verde ? "Bien" : Math.abs(desviacion) <= props.rojo ? "Atención" : "Mal";

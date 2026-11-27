@@ -4,6 +4,7 @@ import { exigirUsuario } from "@/lib/auth";
 import { GENETICAS } from "@/lib/lotes";
 import { actualizarLote } from "./actions";
 import { Boton, Campo, CampoNumero, Chips } from "@/components/ui";
+import { CostoPollito } from "@/components/lotes/CostoPollito";
 export default async function EditarLote({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { supabase } = await exigirUsuario("admin");
   const { id } = await params;
@@ -18,7 +19,7 @@ export default async function EditarLote({ params, searchParams }: { params: Pro
     <CampoNumero etiqueta="Días objetivo" unidad="días" name="dias_objetivo" type="number" min="20" max="90" defaultValue={lote.dias_objetivo ?? 45} required />
     <Campo etiqueta="Galpón"><input name="galpon" defaultValue={lote.galpon ?? ""} /></Campo>
     <CampoNumero etiqueta="Área" unidad="m²" name="area_m2" type="number" step="any" defaultValue={lote.area_m2 ?? ""} />
-    <CampoNumero etiqueta="Costo total de pollitos" unidad="USD" name="costo_pollito_total" type="number" min="0" step="0.01" defaultValue={lote.costo_pollito_total ?? 0} />
+    <CostoPollito avesIniciales={Number(lote.aves_iniciales)} valor={Number(lote.costo_pollito_total ?? 0)} />
     <Campo etiqueta="Proveedor"><input name="proveedor" defaultValue={lote.proveedor ?? ""} /></Campo>
     <CampoNumero etiqueta="Peso inicial" unidad="lb" name="peso_inicial" type="number" min="0" step="any" defaultValue={lote.peso_inicial_lb ?? ""} />
     <div className="campo-completo"><Chips etiqueta="Unidad del peso inicial" name="unidad_peso" opciones={["lb", "g"]} /></div>

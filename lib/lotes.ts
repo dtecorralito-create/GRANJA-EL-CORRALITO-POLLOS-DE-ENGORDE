@@ -38,6 +38,10 @@ export function puedeReducirAves(
   return nuevas >= bajas + vendidas;
 }
 
+export function costoPollitoPorAve(costoTotal: number, avesIniciales: number): number {
+  return avesIniciales > 0 ? costoTotal / avesIniciales : 0;
+}
+
 export function codigoGenetica(s: string): string {
   return s
     .normalize("NFD")

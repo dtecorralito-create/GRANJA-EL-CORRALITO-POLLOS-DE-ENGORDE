@@ -10,14 +10,22 @@ export type ControlPeso = {
   peso_prom_lb: number | null;
   peso_ref_lb: number | null;
   desviacion_pct: number | null;
-  gdp_lb: number | null;
-  aves_vivas: number | null;
-  biomasa_lb: number | null;
   obs: string | null;
 };
 
+export function calcularIndicadoresControl(input: { peso: number; pesoAnterior: number; dias: number; avesVivas: number }) {
+  const gdp = input.dias > 0 ? (input.peso - input.pesoAnterior) / input.dias : 0;
+  return { gdp, biomasa: input.avesVivas * input.peso };
+}
+
 export function aLibras(peso: number, unidad: "lb" | "g"): number {
   return unidad === "g" ? peso / GRAMOS_POR_LIBRA : peso;
+}
+
+export function calcularMuestraInicial(pesoTotal: number, aves: number, unidad: "lb" | "g") {
+  const totalLb = aLibras(pesoTotal, unidad);
+  const promedioLb = aves > 0 ? totalLb / aves : 0;
+  return { totalLb, promedioLb, promedioG: promedioLb * GRAMOS_POR_LIBRA };
 }
 
 export function edadEnDias(ingreso: string, fecha: string, edadIngreso = 1): number {
@@ -80,7 +88,7 @@ export function analizarHistorial(controles: ControlPeso[], vivas: number, objet
     const dias = anterior ? diasEntre(anterior.fecha, control.fecha) : control.edad_dias ?? 0;
     const base = Number(anterior?.peso_prom_lb ?? 0);
     const gdp = dias > 0 ? (peso - base) / dias : 0;
-    const biomasa = (control.aves_vivas ?? vivas) * peso;
+    const biomasa = vivas * peso;
     const proyeccion = peso >= objetivo ? 0 : gdp > 0 ? Math.ceil((objetivo - peso) / gdp) : null;
     return { ...control, gdp, biomasa, proyeccion };
   });

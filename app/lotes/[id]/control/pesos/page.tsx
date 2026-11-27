@@ -17,7 +17,7 @@ export default async function PaginaPesos({
   const [loteRes, resumenRes, controlesRes, curvaRes, parametrosRes] = await Promise.all([
     supabase.from("v_lotes").select("id_lote,fecha_ingreso,genetica,estado,peso_inicial_lb").eq("id_lote", id).maybeSingle(),
     supabase.from("v_lotes_resumen").select("aves_vivas").eq("id_lote", id).maybeSingle(),
-    supabase.from("control_peso").select("id_control,fecha,edad_dias,aves_muestra,peso_prom_lb,peso_ref_lb,desviacion_pct,gdp_lb,aves_vivas,biomasa_lb,obs").eq("id_lote", id).order("fecha", { ascending: true }).limit(500),
+    supabase.from("control_peso").select("id_control,fecha,edad_dias,aves_muestra,peso_prom_lb,peso_ref_lb,desviacion_pct,obs").eq("id_lote", id).order("fecha", { ascending: true }).limit(500),
     supabase.from("tabla_referencia").select("genetica,edad_dias,peso_lb").order("edad_dias"),
     supabase.from("parametros").select("nombre,valor").in("nombre", ["EDAD_INGRESO_DIAS", "PESO_DESV_VERDE", "PESO_DESV_ROJO", "PESO_OBJETIVO_LB"]),
   ]);
