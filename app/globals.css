@@ -70,3 +70,12 @@ html, body { max-width:100%; overflow-x:clip; }
   .barra-seleccion-ventas { align-items:stretch; flex-direction:column; }
   .barra-seleccion-ventas .boton { max-width:none; width:100%; }
 }
+
+/* Contraste AA para texto secundario, incluidas las utilidades de Tailwind. */
+:root { --muted-foreground:#475569; --foreground:#172033; --card-foreground:#172033; --popover-foreground:#172033; }
+:where(.text-slate-500,.text-slate-400,.text-slate-300) { color:#475569 !important; }
+.bg-slate-900 .text-slate-300 { color:#cbd5e1 !important; }
+.bg-slate-900.text-white { color:#fff !important; }
+.opacity-80 { opacity:1; }
+.venta-formulario-pie { position:sticky; bottom:0; z-index:5; padding:12px 0 calc(12px + env(safe-area-inset-bottom)); background:rgba(255,255,255,.98); border-top:1px solid #cbd5e1; }
+.venta-formulario-pie .boton { min-height:52px; }
