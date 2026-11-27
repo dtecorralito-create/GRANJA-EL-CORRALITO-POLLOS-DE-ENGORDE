@@ -12,6 +12,7 @@ export default async function Gestion({ params }: { params: Promise<{ id: string
     { titulo: "Resumen", detalle: "Indicadores productivos y curva de peso", href: `${base}/resumen`, Icon: ChartNoAxesCombined },
     { titulo: "Bodega", detalle: "Compras, existencias y alimento del lote", href: `${base}/alimento`, Icon: Archive },
     { titulo: "Registros del lote", detalle: "Consulta los movimientos registrados", href: `/registros?lote=${encodeURIComponent(id)}`, Icon: ClipboardList },
+    { titulo: "Cierre del lote", detalle: "Resumen final, cerrar o reabrir (admin)", href: `${base}/cierre`, Icon: FileText },
   ];
   return <main className="space-y-5 p-4 sm:p-6">
     <div><h1 className="text-xl font-semibold text-slate-950">Gestión</h1><p className="mt-1 text-sm text-slate-600">Resumen y herramientas de seguimiento del lote.</p></div>

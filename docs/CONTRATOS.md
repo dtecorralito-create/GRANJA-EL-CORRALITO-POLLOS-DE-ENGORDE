@@ -129,3 +129,6 @@ Ejemplo desde una acción autenticada: `supabase.rpc('crear_venta', {p_id_venta,
 - Merma real: `peso_vivo - peso_entregado`; `% = merma / peso_vivo * 100`; rendimiento `peso_entregado / peso_vivo * 100`; valor = merma × precio. Semáforos `MERMA_VERDE=4`, `MERMA_ROJO=6`. Sin pesaje real no mostrar merma.
 - Compra en bultos: `cantidad_lb = cantidad * lb_por_bulto`; `costo_lb = costo_total / cantidad_lb`. Saldo = compras_lb − entregas_lb.
 - Con un usuario operario: verificar que `v_ventas_op` no contenga campos de peso/dinero y que la lectura de costos de `compras_alimento` sea denegada. Como admin: verificar costo derivado y saldo, crear venta con/sin muestra, reintentar UUID, autorizar y comprobar rendimiento; ejemplo subtotal: 6 + 9 lb = 15 lb; a $2/lb, $30.00.
+
+## Contratos de la Ola B
+Ver docs/contratos/ingresos.md (0010), docs/contratos/conversion.md (sin migración) y docs/contratos/cierre.md (0012). Tipos en lib/db/tipos-*.ts. Aplicadas en Supabase el 27/11/2026.
