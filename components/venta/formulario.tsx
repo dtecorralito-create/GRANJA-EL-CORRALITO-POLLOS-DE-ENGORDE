@@ -1,0 +1,50 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { Aviso, Boton, Campo, CampoNumero, Chips, Tarjeta } from "@/components/ui";
+import { IdOperacion } from "@/components/ui/IdOperacion";
+import { calcularMerma } from "@/lib/merma";
+import { GRAMOS_POR_LIBRA, totalVenta } from "@/lib/ventas";
+
+type Props = { action: (data: FormData) => void | Promise<void>; loteId: string; admin: boolean; fecha: string; idOperacion: string; precioInicial?: number; promedioPreventa: number | null };
+const moneda = (valor: number) => new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" }).format(valor);
+
+export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, precioInicial, promedioPreventa }: Props) {
+  const [aves, setAves] = useState("1");
+  const [peso, setPeso] = useState("");
+  const [pesos, setPesos] = useState<string[]>([""]);
+  const [modoPeso, setModoPeso] = useState<"total" | "aves">("total");
+  const [unidad, setUnidad] = useState<"lb" | "g">("lb");
+  const [precio, setPrecio] = useState(admin ? String(precioInicial ?? 0) : "");
+  const pesosLb = pesos.slice(0, Math.max(0, Math.min(Number(aves) || 0, 200))).map(Number).map((valor) => valor / (unidad === "g" ? GRAMOS_POR_LIBRA : 1));
+  const pesoLb = modoPeso === "aves" ? pesosLb.reduce((suma, valor) => suma + valor, 0) : Number(peso) / (unidad === "g" ? GRAMOS_POR_LIBRA : 1);
+  const precioNum = Number(precio);
+  const pesoVivo = (promedioPreventa ?? 0) * Number(aves);
+  const merma = useMemo(() => calcularMerma(pesoVivo, pesoLb, precioNum, promedioPreventa !== null), [pesoVivo, pesoLb, precioNum, promedioPreventa]);
+  const total = totalVenta(pesoLb || 0, precioNum || 0);
+  const semaforo = merma.semaforo === "verde" ? "Bien" : merma.semaforo === "rojo" ? "Mal" : "Atención";
+  return <Tarjeta><h2>Nueva venta</h2><form action={action} className="rejilla-formulario">
+    <input type="hidden" name="id_lote" value={loteId} /><IdOperacion valor={idOperacion} />
+    <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={fecha} required /></Campo>
+    <Campo etiqueta="Cliente (opcional)"><input name="cliente" placeholder="Consumidor final" /></Campo>
+    <CampoNumero etiqueta="Aves vendidas" unidad="aves" name="aves" type="number" min="1" step="1" inputMode="numeric" value={aves} onChange={(e) => setAves(e.target.value)} required />
+    <fieldset className="grupo-chips"><legend>Cómo registrar el peso</legend><div className="chips">{(["total", "aves"] as const).map((opcion) => <label className="chip-opcion" key={opcion}><input type="radio" checked={modoPeso === opcion} onChange={() => setModoPeso(opcion)} /><span>{opcion === "total" ? "Peso total" : "Peso por ave"}</span></label>)}</div></fieldset>
+    {modoPeso === "total" ? <CampoNumero etiqueta="Peso entregado" unidad={unidad} name="peso_total" type="number" min="0.01" step="any" inputMode="decimal" value={peso} onChange={(e) => setPeso(e.target.value)} required /> : <div className="campo-completo rejilla-formulario">{Array.from({ length: Math.max(1, Math.min(Number(aves) || 1, 200)) }, (_, index) => <CampoNumero key={index} etiqueta={`Peso ave ${index + 1}`} unidad={unidad} name="peso_ave" type="number" min="0.01" step="any" inputMode="decimal" value={pesos[index] ?? ""} onChange={(e) => setPesos((actual) => Array.from({ length: Math.max(1, Math.min(Number(aves) || 1, 200)) }, (_, i) => i === index ? e.target.value : actual[i] ?? ""))} required />)}</div>}
+    <fieldset className="grupo-chips"><legend>Unidad del peso</legend><div className="chips">{(["lb", "g"] as const).map((opcion) => <label className="chip-opcion" key={opcion}><input type="radio" name="unidad_peso" value={opcion} checked={unidad === opcion} onChange={() => setUnidad(opcion)} /><span>{opcion}</span></label>)}</div></fieldset>
+    {admin && <CampoNumero etiqueta="Precio por libra" unidad="USD/lb" name="precio" type="number" min="0.01" step="0.01" inputMode="decimal" value={precio} onChange={(e) => setPrecio(e.target.value)} required />}
+    <Chips etiqueta="Forma de pago" name="forma_pago" opciones={["Efectivo", "Transferencia", "Crédito"]} />
+    <details className="campo-completo"><summary>Más datos</summary><div className="rejilla-formulario">
+      <Campo etiqueta="Teléfono (opcional)"><input name="telefono" type="tel" inputMode="tel" /></Campo>
+      <Campo etiqueta="Lugar de entrega"><input name="lugar" /></Campo>
+      <Campo etiqueta="Observación"><input name="obs" /></Campo>
+      <Chips etiqueta="Entrega" name="entregado" opciones={["no", "si"]} />
+    </div></details>
+    {admin && <section className="campo-completo" aria-live="polite"><h3>Total a cobrar</h3><p className="kpi-grande">{moneda(total)}</p><p>{pesoLb.toFixed(2)} lb · {Math.round(pesoLb * GRAMOS_POR_LIBRA)} g</p>
+      {promedioPreventa === null ? <Aviso tipo="exito">Sin pesaje preventa: no se calcula merma.</Aviso> : <div><p>Peso vivo de referencia: {pesoVivo.toFixed(2)} lb · Merma: {Number(merma.mermaLb).toFixed(2)} lb ({Number(merma.mermaG).toFixed(0)} g), {Number(merma.mermaPct).toFixed(1)}% · Rendimiento: {Number(merma.rendimientoPct).toFixed(1)}%</p><p><span className={`semaforo semaforo-${semaforo.toLowerCase()}`}>{semaforo}</span></p></div>}
+      {promedioPreventa === null && <Link href={`/lotes/${encodeURIComponent(loteId)}/control/preventa`}>Hacer pesaje preventa</Link>}
+    </section>}
+    <input type="hidden" name="modo_peso" value={modoPeso} />
+    <Boton className="campo-completo" type="submit">Guardar venta</Boton>
+  </form></Tarjeta>;
+}
