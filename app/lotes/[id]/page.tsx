@@ -5,6 +5,8 @@ import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja, PARAMETROS_ETAPA } from "@/lib/lotes";
 import { datosEtapa, GRAMOS_POR_LIBRA, parametrosEtapaDesdeFilas, prepararBajasSemanales, prepararConsumoSemanal, porcentaje } from "@/lib/ficha-lote";
 import { GraficaConsumo, GraficaCrecimiento } from "@/components/ficha/GraficasFicha";
+import { calcularDkpis } from "@/lib/dkpi-calculos";
+import { TarjetaScore } from "@/components/kpis/PanelKpis";
 
 const fechaCorta = (fecha: string) => new Date(`${fecha}T12:00:00Z`).toLocaleDateString("es-EC", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
 const numero = (valor: number) => valor.toLocaleString("es-EC", { maximumFractionDigits: 1 });
@@ -17,10 +19,13 @@ function TarjetaMetrica({ titulo, valor, detalle, icono: Icon, tono = "teal" }: 
 export default async function FichaLote({ params }: { params: Promise<{ id: string }> }) {
   const { id: rutaId } = await params;
   const id = decodeURIComponent(rutaId);
-  const { supabase } = await exigirUsuario();
+  const { supabase, perfil } = await exigirUsuario();
+  const admin = perfil.rol === "admin";
   const hoy = hoyGranja();
   const [{ data: lote }, { data: resumen }, { data: bajas }, { data: pesos }, { data: referencias }, { data: diarios }, { data: parametros }] = await Promise.all([
-    supabase.from("v_lotes").select("id_lote,fecha_ingreso,fecha_cierre,estado,aves_iniciales,dias_objetivo,genetica,galpon,area_m2").eq("id_lote", id).maybeSingle(),
+    admin
+      ? supabase.from("v_lotes").select("id_lote,fecha_ingreso,fecha_cierre,estado,aves_iniciales,dias_objetivo,genetica,galpon,area_m2,peso_inicial_lb,costo_pollito_total").eq("id_lote", id).maybeSingle()
+      : supabase.from("v_lotes").select("id_lote,fecha_ingreso,fecha_cierre,estado,aves_iniciales,dias_objetivo,genetica,galpon,area_m2,peso_inicial_lb").eq("id_lote", id).maybeSingle(),
     supabase.from("v_lotes_resumen").select("bajas,vendidas,aves_vivas").eq("id_lote", id).maybeSingle(),
     supabase.from("bajas").select("fecha,num_ave").eq("id_lote", id),
     supabase.from("control_peso").select("edad_dias,peso_prom_lb").eq("id_lote", id).order("edad_dias"),
@@ -29,6 +34,13 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
     supabase.from("parametros").select("nombre,valor"),
   ]);
   if (!lote) notFound();
+  const [{ data: entregasScore }, { data: ventasScore }, { data: individualesScore }, { data: gastosScore }, { data: sanidadScore }] = await Promise.all([
+    supabase.from("v_entregas_alimento").select("cantidad_lb,costo_lb").eq("id_lote", id),
+    admin ? supabase.from("v_ventas_admin").select("fecha,aves_vendidas,peso_pesado_lb,peso_vivo_ref_lb,peso_vivo_real,ingreso_usd,precio_usd_lb").eq("id_lote", id).eq("estado_venta", "Autorizada") : supabase.from("v_ventas_op").select("aves_vendidas").eq("id_lote", id).eq("estado_venta", "Autorizada"),
+    supabase.from("pesaje_individual").select("peso_vivo_lb").eq("id_lote", id).eq("es_outlier", false),
+    admin ? supabase.from("gastos_lote").select("categoria,monto").eq("id_lote", id) : Promise.resolve({ data: [] }),
+    admin ? supabase.from("v_sanidad_admin").select("monto_usd").eq("id_lote", id) : Promise.resolve({ data: [] }),
+  ]);
 
   const conteoBajas = Number(resumen?.bajas ?? (bajas ?? []).reduce((suma, baja) => suma + Number(baja.num_ave ?? 1), 0));
   const avesVivas = Number(resumen?.aves_vivas ?? Math.max(0, Number(lote.aves_iniciales) - conteoBajas - Number(resumen?.vendidas ?? 0)));
@@ -48,6 +60,23 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
   const consumo = prepararConsumoSemanal(diarios ?? [], hoy);
   const bajasSemana = prepararBajasSemanales(bajas ?? [], hoy);
   const graficaConsumo = consumo.map((fila, indice) => ({ ...fila, bajas: bajasSemana[indice]?.bajas ?? 0 }));
+  const ventasScoreKpi = (ventasScore ?? []).map((v) => {
+    const r = v as { fecha?: string; aves_vendidas: number; peso_pesado_lb?: number | null; peso_vivo_ref_lb?: number | null; peso_vivo_real?: boolean; ingreso_usd?: number; precio_usd_lb?: number };
+    return { fecha: r.fecha ?? hoy, aves: Number(r.aves_vendidas), pesoClienteLb: Number(r.peso_pesado_lb ?? 0), pesoVivoLb: r.peso_vivo_ref_lb == null ? null : Number(r.peso_vivo_ref_lb), real: Boolean(r.peso_vivo_real), ingreso: Number(r.ingreso_usd ?? 0), precioLb: Number(r.precio_usd_lb ?? 0) };
+  });
+  const datosScore = calcularDkpis({
+    avesIniciales: Number(lote.aves_iniciales), bajas: conteoBajas, cerrado: lote.estado === "Cerrado", avesVivas,
+    ventas: ventasScoreKpi, pesoInicial: Number(lote.peso_inicial_lb ?? 0),
+    pesos: (pesos ?? []).map((x) => ({ fecha: "", edad: Number(x.edad_dias), peso: Number(x.peso_prom_lb), esperado: null })),
+    alimentoLb: (entregasScore ?? []).reduce((s, x) => s + Number(x.cantidad_lb), 0),
+    costoPollitos: admin ? Number((lote as typeof lote & { costo_pollito_total?: number }).costo_pollito_total ?? 0) : 0,
+    costoAlimento: admin ? (entregasScore ?? []).reduce((s, x) => s + Number(x.costo_lb ?? 0) * Number(x.cantidad_lb), 0) : 0,
+    costoSanidad: admin ? (sanidadScore ?? []).reduce((s, x) => s + Number(x.monto_usd ?? 0), 0) : 0,
+    gastos: admin ? (gastosScore ?? []).map((x) => ({ categoria: x.categoria ?? "Otros", monto: Number(x.monto) })) : [],
+    avesPorPesajeLb: (individualesScore ?? []).map((x) => Number(x.peso_vivo_lb)), dias: Math.max(1, etapa.dia), edad: etapa.dia,
+    areaM2: Number(lote.area_m2 ?? 0), bajasSerie: (bajas ?? []).map((x) => ({ fecha: x.fecha, aves: Number(x.num_ave ?? 1) })), parametros: Object.fromEntries((parametros ?? []).map((x) => [x.nombre, Number(x.valor)])),
+  });
+  if (!admin) datosScore.score.detalle = datosScore.score.detalle.filter((x) => !["RENT", "COSTO_LB", "MARGEN_LB", "PCT_ALI"].includes(x.clave));
   const base = `/lotes/${encodeURIComponent(id)}`;
 
   return <main className="space-y-5 p-4 sm:p-6">
@@ -58,6 +87,7 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
       <TarjetaMetrica titulo="Ubicación y fechas" valor={<span className="text-xl">{lote.galpon || "Galpón sin asignar"}</span>} detalle={<span className="grid gap-1"><span className="inline-flex items-center gap-1.5"><CalendarDays size={14}/>Ingreso: {fechaCorta(lote.fecha_ingreso)}</span><span className="inline-flex items-center gap-1.5"><CalendarDays size={14}/>Sacrificio estimado: {fechaCorta(fechaSacrificio.toISOString().slice(0, 10))}</span></span>} icono={CalendarDays} tono="blue"/>
     </div>
     <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2"><GraficaCrecimiento datos={graficaPeso}/><GraficaConsumo datos={graficaConsumo}/></div>
+    <div className="max-w-md"><TarjetaScore score={datosScore.score} compacto/></div>
     <section><h2 className="mb-3 text-sm font-semibold text-slate-700">Accesos rápidos</h2><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[{ texto:"Control", href:`${base}/control/pesos`, Icon:Scale }, { texto:"Bodega", href:`${base}/alimento`, Icon:Warehouse }, { texto:"Registros del lote", href:`/registros?lote=${encodeURIComponent(id)}`, Icon:Package }].map(({ texto, href, Icon }) => <Link key={texto} href={href} className="tarjeta flex min-h-14 items-center gap-3 p-3 text-sm font-semibold text-slate-800 transition hover:-translate-y-0.5 hover:bg-white"><Icon size={19} className="shrink-0 text-teal-700"/>{texto}</Link>)}</div></section>
   </main>;
 }
