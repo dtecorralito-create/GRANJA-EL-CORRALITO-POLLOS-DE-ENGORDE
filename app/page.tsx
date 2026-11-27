@@ -2,7 +2,7 @@ import Link from "next/link";
 import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja } from "@/lib/lotes";
 import { calcularIndicadoresGenerales, porcentajeMortalidad, resumirImportes } from "@/lib/inicio-dashboard";
-import { TarjetaLote } from "@/components/TarjetaLote";
+import { TarjetaLoteConDatos } from "@/components/tarjeta-lote/TarjetaLoteConDatos";
 import GraficasInicio from "@/components/inicio/GraficasInicio";
 import { EstadoVacio, Pestanas } from "@/components/ui";
 import { EntradaTarjetas } from "@/components/ui/EntradaTarjetas";
@@ -107,7 +107,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ v
       {!activos.length && <p className="tarjeta">Los indicadores aparecerán al activar lotes.</p>}
     </>}
     <section aria-labelledby="titulo-lotes"><div className="encabezado-pagina"><h2 id="titulo-lotes">Mis lotes</h2><Pestanas activa={cerrado ? "Cerrados" : "Activos"} />{perfil.rol === "admin" && <Link className="boton boton-primario" href="/lotes/nuevo">+ Nuevo lote</Link>}</div>
-      {(lotes ?? []).length ? <EntradaTarjetas><div className="rejilla-tarjetas">{lotes!.map((lote) => { const conteo = resumenes?.find((fila) => fila.id_lote === lote.id_lote); return <TarjetaLote key={lote.id_lote} lote={lote} hoy={hoyGranja()} parametros={parametrosEtapa} conteos={{ bajas: Number(conteo?.bajas ?? 0), vendidas: Number(conteo?.vendidas ?? 0) }} />; })}</div></EntradaTarjetas> : <div className="tarjeta"><EstadoVacio titulo={`Aún no hay lotes ${cerrado ? "cerrados" : "activos"}`} detalle={cerrado ? "Los lotes finalizados aparecerán aquí." : "Crea tu primer lote para comenzar a llevar el control."} /></div>}
+      {(lotes ?? []).length ? <EntradaTarjetas><div className="rejilla-tarjetas">{lotes!.map((lote) => { const conteo = resumenes?.find((fila) => fila.id_lote === lote.id_lote); return <TarjetaLoteConDatos key={lote.id_lote} lote={lote} hoy={hoyGranja()} parametros={parametrosEtapa} conteos={{ bajas: Number(conteo?.bajas ?? 0), vendidas: Number(conteo?.vendidas ?? 0) }} />; })}</div></EntradaTarjetas> : <div className="tarjeta"><EstadoVacio titulo={`Aún no hay lotes ${cerrado ? "cerrados" : "activos"}`} detalle={cerrado ? "Los lotes finalizados aparecerán aquí." : "Crea tu primer lote para comenzar a llevar el control."} /></div>}
       {perfil.rol === "operario" && activosMostrados.length > 0 && <p className="text-sm text-slate-600">Aves vivas en tus lotes: <strong className="tabular-nums">{resumenConteo.toLocaleString("es-EC")}</strong></p>}
     </section>
   </main>;
