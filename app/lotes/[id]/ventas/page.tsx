@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja } from "@/lib/lotes";
 import { estadoPago, saldoVenta } from "@/lib/ventas";
-import { Aviso, Boton, Campo, CampoNumero, CabeceraFormulario, Chips, EstadoVacio, Pestanas, Tarjeta } from "@/components/ui";
+import { Aviso, Boton, Campo, CampoNumero, Chips, EstadoVacio, Pestanas, Tarjeta } from "@/components/ui";
 import { PesosPorAve } from "@/components/ui/PesosPorAve";
 import { IdOperacion } from "@/components/ui/IdOperacion";
 import { anularVenta, autorizarVenta, borrarVenta, cambiarEntrega, crearVenta, registrarCobro } from "./actions";
@@ -26,7 +26,7 @@ export default async function Ventas({ params, searchParams }: { params: Promise
     return { ...venta, abonado, saldo, pago: admin ? estadoPago(Number(venta.ingreso_usd ?? 0), (pagos ?? []).filter((p) => p.id_venta === venta.id_venta).map((p) => Number(p.monto))) : "" };
   }).filter((venta) => filtro === "Todas" || (filtro === "Deben" && venta.pago === "Debe") || (filtro === "Pagadas" && venta.pago === "Pagada"));
   return <main className="panel">
-    <CabeceraFormulario titulo="Ventas del lote" detalle={loteId} tema="ventas" />
+    
     {error && <Aviso>{error}</Aviso>}
     {mensaje && <Aviso tipo="exito">{mensaje}</Aviso>}
     <p><Link href={`/lotes/${encodeURIComponent(id)}`}>← Volver a la ficha</Link></p>

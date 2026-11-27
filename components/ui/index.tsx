@@ -1,5 +1,7 @@
 ﻿"use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { seccionLoteDesdeRuta } from "@/lib/a-nav-rutas";
 import type { ReactNode, ButtonHTMLAttributes } from "react";
 
 type BotonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variante?: "primario" | "secundario" | "peligro" };
@@ -28,9 +30,25 @@ export function BarraInferior({ actual = "Inicio" }: { actual?: string }) {
 export function MenuEscritorio({ actual = "Inicio" }: { actual?: string }) {
   return <nav className="menu-escritorio" aria-label="Navegación principal">{rutas.map((ruta) => ruta.href === "#" ? <span aria-disabled="true" key={ruta.nombre}>{ruta.nombre} <small>Próximamente</small></span> : <Link key={ruta.nombre} href={ruta.href} className={actual === ruta.nombre ? "activa" : ""}>{ruta.nombre}</Link>)}</nav>;
 }
-export function Navegacion({ actual = "Inicio" }: { actual?: string }) {
+export function BarraGeneral({ actual = "Inicio" }: { actual?: string }) {
   return <><BarraInferior actual={actual} /><MenuEscritorio actual={actual} /></>;
-}export function Semaforo({ estado = "Bien" }: { estado?: "Bien" | "Atención" | "Mal" }) { return <span className={`semaforo semaforo-${estado.toLowerCase()}`}><b aria-hidden="true">{estado === "Bien" ? "✓" : estado === "Mal" ? "!" : "◷"}</b> {estado}</span>; }
+}
+export function Navegacion({ actual = "Inicio" }: { actual?: string }) { return <BarraGeneral actual={actual} />; }
+export function BarraLote({ id, activa, admin }: { id: string; activa?: string; admin: boolean }) {
+  const pathname = usePathname();
+  const seccionActiva = activa ?? seccionLoteDesdeRuta(pathname);
+  const base = `/lotes/${encodeURIComponent(id)}`;
+  const items = [{ nombre: "Ventas", href: `${base}/ventas` }, ...(admin ? [{ nombre: "Gastos", href: `${base}/gastos` }, { nombre: "Ingresos", href: `${base}/ingresos` }] : []), { nombre: "Control", href: `${base}/control/pesos` }, { nombre: "Gestión", href: `${base}/gestion` }];
+  return <nav className="barra-lote" aria-label="Secciones del lote">{items.map((item) => <Link key={item.nombre} href={item.href} aria-current={seccionActiva === item.nombre ? "page" : undefined} className={seccionActiva === item.nombre ? "activa" : ""}>{item.nombre}</Link>)}</nav>;
+}
+export function PestanasControl({ id, activa }: { id: string; activa?: string }) {
+  const pathname = usePathname();
+  const pestanaActiva = activa ?? (pathname.endsWith("/alimentacion") ? "Alimentaci\u00f3n" : pathname.endsWith("/mortalidad") ? "Mortalidad" : pathname.endsWith("/tratamientos") ? "Tratamientos" : pathname.endsWith("/conversion") ? "Conversi\u00f3n" : pathname.endsWith("/como-va") ? "C\u00f3mo va" : "Pesos");
+  const base = `/lotes/${encodeURIComponent(id)}/control`;
+  const items = [{ nombre: "Pesos", href: `${base}/pesos` }, { nombre: "Alimentaci\u00f3n", href: `${base}/alimentacion` }, { nombre: "Mortalidad", href: `${base}/mortalidad` }, { nombre: "Tratamientos", href: `${base}/tratamientos` }, { nombre: "Conversi\u00f3n", href: `${base}/conversion` }, { nombre: "C\u00f3mo va", href: `${base}/como-va` }];
+  return <nav className="pestanas-control" aria-label="Pestanas de control">{items.map((item) => <Link key={item.nombre} href={item.href} aria-current={pestanaActiva === item.nombre ? "page" : undefined} className={pestanaActiva === item.nombre ? "activa" : ""}>{item.nombre}</Link>)}</nav>;
+}
+export function Semaforo({ estado = "Bien" }: { estado?: "Bien" | "Atención" | "Mal" }) { return <span className={`semaforo semaforo-${estado.toLowerCase()}`}><b aria-hidden="true">{estado === "Bien" ? "✓" : estado === "Mal" ? "!" : "◷"}</b> {estado}</span>; }
 export function EstadoVacio({ titulo, detalle }: { titulo: string; detalle: string }) { return <div className="estado-vacio"><span aria-hidden="true">🐣</span><h2>{titulo}</h2><p>{detalle}</p></div>; }
 export function Aviso({ children, tipo = "error" }: { children: ReactNode; tipo?: "error" | "exito" }) { return <p className={`aviso aviso-${tipo}`} role="alert">{children}</p>; }
 export function BarraProgresoEtapas({ tramos, dia, diasObjetivo }: { tramos: { etapa: string; desde: number; hasta: number }[]; dia: number; diasObjetivo: number }) { const colores = ["#5278ad", "#287a5b", "#bd851c", "#a94f39"]; return <div className="progreso-etapas"><div className="progreso-tramos" role="img" aria-label={`Avance: día ${dia} de ${diasObjetivo}`} title={`Día ${dia} de ${diasObjetivo}`}>{tramos.map((t, i) => <span key={t.etapa} style={{ width: `${Math.max(0, (t.hasta - t.desde + 1) / diasObjetivo * 100)}%`, background: colores[i] }} />)}<i style={{ left: `${Math.min(100, dia / diasObjetivo * 100)}%` }} /></div><div className="progreso-leyenda">{tramos.map((t, i) => <span key={t.etapa}><i style={{ background: colores[i] }} />{t.etapa}</span>)}</div></div>; }
