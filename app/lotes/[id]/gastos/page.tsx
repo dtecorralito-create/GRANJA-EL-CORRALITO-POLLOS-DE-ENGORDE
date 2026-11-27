@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja } from "@/lib/lotes";
 import { CATEGORIAS_GASTO } from "@/lib/ventas";
-import { Aviso, Boton, CabeceraFormulario, Campo, CampoNumero, Chips, EstadoVacio, Tarjeta } from "@/components/ui";
+import { Aviso, Boton, Campo, CampoNumero, Chips, EstadoVacio, Tarjeta } from "@/components/ui";
 import { guardarGasto } from "./actions";
 import { IdOperacion } from "@/components/ui/IdOperacion";
 
@@ -18,7 +18,7 @@ export default async function Gastos({ params, searchParams }: { params: Promise
   if (!lote) notFound();
   const { data: gastos } = await supabase.from("gastos_lote").select("*").eq("id_lote", loteId).order("fecha", { ascending: false });
   const totales = CATEGORIAS_GASTO.map((categoria) => ({ categoria, total: (gastos ?? []).filter((g) => g.categoria === categoria).reduce((a, g) => a + Number(g.monto), 0) })).filter((item) => item.total > 0);
-  return <main className="panel"><CabeceraFormulario titulo="Gastos del lote" detalle={loteId} />
+  return <main className="panel">
     <p><Link href={`/lotes/${encodeURIComponent(id)}/ventas`}>← Volver a ventas</Link></p>
     {query.error && <Aviso>{query.error}</Aviso>}
     {query.mensaje && <Aviso tipo="exito">{query.mensaje}</Aviso>}

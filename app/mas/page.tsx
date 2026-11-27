@@ -1,0 +1,4 @@
+import { exigirUsuario } from "@/lib/auth";
+import Link from "next/link";
+export default async function Mas() { const { perfil } = await exigirUsuario(); const accesos = [{ n:"Lotes",h:"/",d:"Ver lotes activos y finalizados" },{ n:"Informes",h:"#",d:"Próximamente" },{ n:"Calculadora de alimento",h:"#",d:"Próximamente" },{ n:"Guías y enfermedades",h:"#",d:"Próximamente" },...(perfil.rol === "admin" ? [{ n:"Usuarios",h:"/usuarios",d:"Administrar accesos" },{ n:"Capital y Kárdex",h:"#",d:"Próximamente" },{ n:"Parámetros",h:"#",d:"Próximamente" }] : [])]; return <main className="panel"><h1>Más opciones</h1><div className="rejilla-accesos">{accesos.map(x => x.h === "#" ? <div className="acceso-grande deshabilitado" key={x.n}><strong>{x.n}</strong><span>{x.d}</span></div> : <Link className="acceso-grande" key={x.n} href={x.h}><strong>{x.n}</strong><span>{x.d}</span><span>›</span></Link>)}</div></main>; }
+
