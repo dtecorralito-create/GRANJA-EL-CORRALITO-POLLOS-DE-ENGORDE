@@ -1,49 +1,52 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { exigirUsuario } from "@/lib/auth";
-import { hoyGranja, edadLote } from "@/lib/lotes";
-import { GRAMOS_POR_LIBRA } from "@/lib/alimento";
 import { Tarjeta } from "@/components/ui";
-import { TarjetaRecomendacion } from "@/components/alimento/FormulariosAlimento";
+import { exigirUsuario } from "@/lib/auth";
+import { acumularConsumoReferencia, calcularPlanAlimento, GRAMOS_POR_LIBRA_DALIM, type FilaCurvaDalim } from "@/lib/dalim-calculos";
+import { edadLote, hoyGranja } from "@/lib/lotes";
 
-const peso = (lb: number) => `${lb.toFixed(2)} lb (${(lb * GRAMOS_POR_LIBRA).toFixed(0)} g)`;
-export default async function ControlAlimentacion({ params }: { params: Promise<{ id: string }> }) {
+const fmtPeso = (lb: number) => `${lb.toFixed(2)} lb · ${Math.round(lb * GRAMOS_POR_LIBRA_DALIM).toLocaleString("es-EC")} g`;
+
+export default async function ControlAlimentacion({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ objetivo?: string }> }) {
   const { id } = await params;
-  const { supabase } = await exigirUsuario();
-  const [{ data: lote }, { data: resumen }, { data: parametros }] = await Promise.all([
+  const busqueda = await searchParams;
+  const { perfil, supabase } = await exigirUsuario();
+  const [{ data: lote }, { data: resumen }, { data: referencias }, { data: parametros }, { data: bodega }] = await Promise.all([
     supabase.from("v_lotes").select("id_lote,fecha_ingreso,fecha_cierre,estado,aves_iniciales,genetica,dias_objetivo").eq("id_lote", id).maybeSingle(),
     supabase.from("v_lotes_resumen").select("aves_vivas").eq("id_lote", id).maybeSingle(),
-    supabase.from("parametros").select("nombre,valor").in("nombre", ["DIAS_CRIANZA", "DIAS_OBJETIVO", "BULTO_LB"]),
+    supabase.from("tabla_referencia").select("genetica,edad_dias,peso_lb,consumo_dia_lb,consumo_acum_lb").order("edad_dias"),
+    supabase.from("parametros").select("nombre,valor").in("nombre", ["DIAS_OBJETIVO_DEFAULT", "BULTO_LB"]),
+    supabase.from("v_bodega_alimento").select("tipo_alimento,saldo_lb"),
   ]);
   if (!lote) notFound();
+  const curva = acumularConsumoReferencia((referencias ?? []) as FilaCurvaDalim[]);
   const hoy = hoyGranja();
   const edad = edadLote(lote.fecha_ingreso, lote.estado === "Cerrado" && lote.fecha_cierre ? lote.fecha_cierre : hoy);
-  const objetivo = Number(lote.dias_objetivo ?? parametros?.find((p) => p.nombre === "DIAS_OBJETIVO")?.valor ?? 42);
-  const [{ data: referencia }, { data: diarios }] = await Promise.all([
-    supabase.from("tabla_referencia").select("edad_dias,consumo_dia_lb").eq("genetica", lote.genetica).gte("edad_dias", 1).lte("edad_dias", objetivo).order("edad_dias"),
-    supabase.from("registro_diario").select("fecha,edad_dias,consumo_alimento_lb").eq("id_lote", id).order("fecha"),
-  ]);
-  const porEdad = new Map((referencia ?? []).map((r) => [Number(r.edad_dias), Number(r.consumo_dia_lb ?? 0)]));
-  const diaHoyLb = porEdad.get(edad) ?? 0;
+  const objetivoBase = Number(lote.dias_objetivo ?? parametros?.find((p) => p.nombre === "DIAS_OBJETIVO_DEFAULT")?.valor ?? 45);
+  const objetivoPedido = Number(busqueda.objetivo);
+  const objetivo = Number.isInteger(objetivoPedido) && objetivoPedido >= 20 && objetivoPedido <= 90 ? objetivoPedido : objetivoBase;
   const aves = Number(resumen?.aves_vivas ?? lote.aves_iniciales);
-  const gramosAve = diaHoyLb * GRAMOS_POR_LIBRA;
-  const lbRestantes = [...porEdad].filter(([dia]) => dia >= edad).reduce((suma, [, lb]) => suma + lb * aves, 0);
-  const porDia = new Map<number, number>();
-  for (const fila of diarios ?? []) {
-    const d = Number(fila.edad_dias);
-    porDia.set(d, (porDia.get(d) ?? 0) + Number(fila.consumo_alimento_lb ?? 0));
-  }
-  const porEdadSorted = [...porEdad].sort(([a], [b]) => a - b);
-  return <main className="contenido">
-    <h1>Alimentación</h1>
-    <p>Día {edad} de {objetivo} · {aves} aves vivas</p>
-    <TarjetaRecomendacion gramosPorAve={gramosAve} aves={aves} bultoLb={Number(parametros?.find((p) => p.nombre === "BULTO_LB")?.valor ?? 100)} />
-    <Tarjeta><h2>Alimento que falta hasta el sacrificio</h2><p><strong>{peso(lbRestantes)}</strong> · {(lbRestantes / Number(parametros?.find((p) => p.nombre === "BULTO_LB")?.valor ?? 100)).toFixed(2)} bultos</p></Tarjeta>
-    <Tarjeta><h2>Consumo real vs. referencia</h2><div className="overflow-x-auto"><table><thead><tr><th>Día</th><th>Referencia (lb)</th><th>Registrado (lb)</th><th>Estado</th></tr></thead><tbody>{porEdadSorted.map(([dia, lb]) => {
-      const registrado = porDia.get(dia);
-      const esperado = lb * aves;
-      return <tr key={dia} aria-current={dia === edad ? "date" : undefined} style={dia === edad ? { background: "#edf6ef", fontWeight: 700 } : undefined}>
-        <td>{dia}{dia === edad ? " · Hoy" : ""}</td><td>{peso(esperado)}</td><td>{registrado === undefined ? "—" : peso(registrado)}</td><td>{registrado === undefined ? "Sin registro" : `${((registrado / Math.max(esperado, 0.001) - 1) * 100).toFixed(0)}%`}</td>
-      </tr>;
-    })}</tbody></table></div></Tarjeta>
+  const bulto = Number(parametros?.find((p) => p.nombre === "BULTO_LB")?.valor ?? 100);
+  const curvaLote = curva.filter((fila) => fila.genetica === lote.genetica);
+  const plan = calcularPlanAlimento(curvaLote, lote.genetica, edad, objetivo, aves, bulto);
+  const existeCurva = curvaLote.length > 0;
+  const saldoBodega = (bodega ?? []).reduce((suma, fila) => suma + Number(fila.saldo_lb ?? 0), 0);
+  return <main className="contenido space-y-5">
+    <header className="space-y-2"><h1>Alimentación</h1><p>Día {edad} · {aves.toLocaleString("es-EC")} aves vivas</p></header>
+    {!existeCurva && <div role="alert" className="tarjeta border-amber-400"><p>No hay curva de referencia cargada. La recomendación no está disponible para esta genética.</p>{perfil.rol === "admin" && <Link className="enlace-secundario" href="/referencia">Editar tabla de referencia</Link>}</div>}
+    {existeCurva && <>
+      <section className="grid gap-3 sm:grid-cols-2">
+        <Tarjeta><h2>Dar hoy</h2><p className="tabular-nums text-2xl font-semibold">{plan.hoy ? `${(plan.hoy.consumoAveLb * GRAMOS_POR_LIBRA_DALIM).toFixed(1)} g/ave` : "Sin dato para hoy"}</p><p className="tabular-nums">{plan.hoy ? fmtPeso(plan.hoy.totalLb) : "—"} · {plan.hoy ? `${(plan.hoy.totalLb / bulto).toFixed(2)} bultos` : "—"}</p></Tarjeta>
+        <Tarjeta><h2>Hasta el sacrificio · día {objetivo}</h2><p className="tabular-nums text-2xl font-semibold">{fmtPeso(plan.faltanteLb)}</p><p className="tabular-nums">{plan.faltanteBultos.toFixed(2)} bultos</p></Tarjeta>
+        <Tarjeta><h2>Peso esperado hoy</h2><p className="tabular-nums text-xl font-semibold">{plan.pesoHoyLb == null ? "Sin dato" : fmtPeso(plan.pesoHoyLb)}</p></Tarjeta>
+        <Tarjeta><h2>Libras esperadas al sacrificio</h2><p className="tabular-nums text-xl font-semibold">{plan.pesoSacrificioLb == null ? "Sin dato" : `${(plan.librasEsperadasSacrificio).toFixed(2)} lb`}</p><p>{plan.pesoSacrificioLb == null ? "" : `${fmtPeso(plan.pesoSacrificioLb)} por ave × ${aves} aves`}</p></Tarjeta>
+      </section>
+      <Tarjeta><form method="get" className="flex flex-wrap items-end gap-3"><label className="grid gap-1">¿Y si los saco en N días?<input aria-label="Días objetivo simulados" name="objetivo" type="number" inputMode="numeric" min="20" max="90" defaultValue={objetivo} className="min-h-12 rounded-md border px-3 text-base" /></label><button className="boton boton-secundario min-h-12" type="submit">Simular</button><p>El lote tiene configurados {objetivoBase} días.</p></form></Tarjeta>
+      <Tarjeta><div className="flex flex-wrap items-baseline justify-between gap-2"><h2>Tabla de referencia · {lote.genetica}</h2><p>Saldo de bodega: {saldoBodega.toFixed(2)} lb (informativo)</p></div><div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left"><thead><tr><th>Día</th><th>Peso esperado</th><th>Consumo g/ave/día</th><th>Acumulado</th><th>Consumo galpón</th></tr></thead><tbody>{plan.tabla.map((fila) => {
+        const ref = fila.referencia;
+        return <tr key={fila.dia} aria-current={fila.dia === edad ? "date" : undefined} className={fila.dia === edad ? "bg-emerald-100 font-semibold" : undefined}><td>{fila.dia}{fila.dia === edad ? " · HOY" : ""}</td><td>{ref?.peso_lb == null ? "—" : fmtPeso(ref.peso_lb)}</td><td>{ref?.consumo_dia_lb == null ? "—" : (ref.consumo_dia_lb * GRAMOS_POR_LIBRA_DALIM).toFixed(1)}</td><td>{ref?.consumo_acum_lb == null ? "—" : fmtPeso(ref.consumo_acum_lb)}</td><td>{fmtPeso(fila.totalLb)}</td></tr>;
+      })}</tbody></table></div></Tarjeta>
+    </>}
+    {perfil.rol === "admin" && <Link className="enlace-secundario" href="/referencia">Editar tabla de referencia</Link>}
   </main>;
 }
