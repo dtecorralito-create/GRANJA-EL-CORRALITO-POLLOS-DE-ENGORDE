@@ -36,7 +36,7 @@ export default async function PaginaAlimento({ params, searchParams }: { params:
       <Chips etiqueta="Tipo de alimento" name="tipo_alimento" opciones={TIPOS_ALIMENTO} />
       <CampoNumero etiqueta="Cantidad" unidad="lb o bultos" name="cantidad" type="number" min="0.01" step="0.01" required />
       <Campo etiqueta="Unidad"><select name="unidad" defaultValue="lb"><option value="lb">Libras</option><option value="bulto">Bultos de 100 lb</option></select></Campo>
-      {perfil.rol === "admin" && <CampoNumero etiqueta="Costo por libra" unidad="USD/lb" name="costo_lb" type="number" min="0" step="0.0001" defaultValue="0" />}
+      <p className="text-sm text-[var(--muted-foreground)]">El costo se toma del promedio de compras registradas; si aún no hay compras, queda sin costo.</p>
       <Campo etiqueta="Observación"><input name="obs" /></Campo><Boton type="submit">Guardar entrega</Boton>
     </form></Tarjeta>}
     <Tarjeta><h2>Entregas registradas</h2><p>Total: <strong>{lbAG(total)}</strong>{costo !== null && ` · Costo total: $${costo.toFixed(2)}`}</p>

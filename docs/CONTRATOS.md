@@ -56,3 +56,27 @@ Generar `crypto.randomUUID()` al abrir/preparar el formulario, incluirlo como ca
 ## Nota de despliegue
 
 Ejecutar migraciones en orden 0003, 0004, 0005 y después la semilla 0003. La migración 0005 reemplaza `aves_vivas` para descontar ventas autorizadas. Las funciones `aves_vivas` y RPC revocan ejecución a `public`/`anon` y conceden solo a `authenticated`.
+
+## Ola A — preventa, merma y compras de alimento (migración 0006)
+
+### Tablas y lecturas
+
+- `pesaje_individual`: `id_registro`, `id_lote`, `fecha_pesaje`, `num_ave`, `peso_vivo_lb` (la columna generada `peso_vivo_g` usa 453.59237), `es_outlier`, `lote_faena`, `id_operacion`, `created_by`, `created_at`. Admin y operario activo leen; un usuario activo inserta en lote activo con `created_by=auth.uid()`; el autor puede borrar solo el mismo día y admin puede borrar cualquier registro. Para agrupar la muestra vigente de venta consulte los registros del lote con `lote_faena is null`; excluya `es_outlier=true`, promedie `peso_vivo_lb`.
+- `ventas` añade `peso_vivo_ref_lb`, `peso_vivo_real`, `merma_lb`, `merma_pct`, `rendimiento_pct`. Estos campos, igual que peso y dinero, solo están en `v_ventas_admin`. `v_ventas_op` no proyecta datos de peso o dinero.
+- `compras_alimento`: fecha, tipo, cantidad y unidad (`lb`/`bulto`), libras por bulto, cantidad_lb y costo_lb generados, costo_total, proveedor, obs, id_operacion y created_by. Solo admin puede leer/escribir. `v_bodega_alimento` entrega saldo por tipo (`compras - entregas`) a usuarios activos; `costo_promedio_lb` se entrega solo a admin.
+- Compras usan `lb_por_bulto=100` como valor por defecto inicial; las pantallas deben permitir enviar el valor configurado de bulto.
+
+### RPC y flujo
+
+- `crear_venta(p_id_venta text,p_id_lote text,p_fecha date,p_aves int,p_peso numeric,p_precio numeric,p_forma text,p_cliente text default 'Consumidor final',p_id_operacion uuid default null,p_telefono text default null,p_lugar_entrega text default null,p_obs text default null,p_entregado boolean default false,p_pesos jsonb default null)`: mismos argumentos de la semana 5; `p_cliente` y `p_telefono` pueden omitirse o ser vacíos. Usa pesos preventa no atípicos y aún pendientes (`lote_faena is null`), promedio por aves vendidas como referencia real y asocia hasta `p_aves` pesajes. Sin muestra devuelve `peso_vivo_real=false` y merma/rendimiento reales nulos. Retorna `ingreso_usd`, `peso_vivo_real`, `merma_lb`, `merma_pct`, `rendimiento_pct`. Repetir UUID retorna `repetido=true`. El lote se bloquea primero con `FOR UPDATE`.
+- `autorizar_venta(p_id_venta text,p_id_operacion uuid)`: admin. Conserva precio por defecto y actualiza `RENDIMIENTO_PCT` solo si `peso_vivo_real` y `0 < rendimiento_pct <= 150`.
+- `registrar_bajas`, `registrar_cobro` y `anular_venta` mantienen las firmas de semanas previas.
+
+Ejemplo desde una acción autenticada: `supabase.rpc('crear_venta', {p_id_venta, p_id_lote, p_fecha, p_aves, p_peso, p_precio, p_forma, p_cliente: cliente || 'Consumidor final', p_id_operacion})`. Conservar el UUID oculto ante reintentos. El subtotal esperado es `round(p_peso * p_precio, 2)`.
+
+### Fórmulas y pruebas manuales
+
+- Pesaje en gramos: `g / 453.59237`; con cinco válidos, clasificar atípico si la desviación absoluta porcentual del promedio válido supera `OUTLIER_DESV_PCT` (30 por defecto).
+- Merma real: `peso_vivo - peso_entregado`; `% = merma / peso_vivo * 100`; rendimiento `peso_entregado / peso_vivo * 100`; valor = merma × precio. Semáforos `MERMA_VERDE=4`, `MERMA_ROJO=6`. Sin pesaje real no mostrar merma.
+- Compra en bultos: `cantidad_lb = cantidad * lb_por_bulto`; `costo_lb = costo_total / cantidad_lb`. Saldo = compras_lb − entregas_lb.
+- Con un usuario operario: verificar que `v_ventas_op` no contenga campos de peso/dinero y que la lectura de costos de `compras_alimento` sea denegada. Como admin: verificar costo derivado y saldo, crear venta con/sin muestra, reintentar UUID, autorizar y comprobar rendimiento; ejemplo subtotal: 6 + 9 lb = 15 lb; a $2/lb, $30.00.
