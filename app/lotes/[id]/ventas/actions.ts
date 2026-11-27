@@ -9,20 +9,29 @@ function valor(formData: FormData, nombre: string): string {
   return String(formData.get(nombre) ?? "").trim();
 }
 
+function redirigirError(idLote: string, mensaje: string, idOperacion?: string): never {
+  const legible = mensaje.startsWith("GRANJA:") ? mensaje : `GRANJA: ${mensaje}`;
+  const operacion = idOperacion ? `&id_operacion=${encodeURIComponent(idOperacion)}` : "";
+  redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?error=${encodeURIComponent(legible)}${operacion}`);
+}
+
 export async function crearVenta(formData: FormData) {
   const { supabase, perfil } = await exigirUsuario();
   const idLote = valor(formData, "id_lote");
   const aves = Number(valor(formData, "aves"));
-  const pesosTexto = formData.getAll("pesos").map((v) => String(v).trim()).filter(Boolean);
-  const pesos = pesosTexto.map(Number);
   const unidad = valor(formData, "unidad_peso");
+  const pesosTexto = formData.getAll("peso_ave").map((valor) => String(valor).trim());
+  const pesos = pesosTexto.map(Number).map((valor) => unidad === "g" ? valor / GRAMOS_POR_LIBRA : valor);
+  const modoPesos = valor(formData, "modo_peso");
+  if (modoPesos === "aves" && (pesos.length !== aves || pesos.some((valor) => !Number.isFinite(valor) || valor <= 0))) {
+    redirigirError(idLote, "Ingresa el peso válido de cada ave.", valor(formData, "id_operacion"));
+  }
   const pesoTotal = Number(valor(formData, "peso_total"));
-  if (pesosTexto.length && (pesos.length !== aves || pesos.some((n) => !Number.isFinite(n) || n <= 0 || n >= 30))) redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?error=${encodeURIComponent("Ingresa un peso válido, mayor que 0 y menor que 30 lb, por cada ave.")}&id_operacion=${encodeURIComponent(valor(formData, "id_operacion"))}`);
-  const peso = pesos.length ? pesos.reduce((a, n) => a + n, 0) : unidad === "g" ? pesoTotal / GRAMOS_POR_LIBRA : pesoTotal;
+  const peso = modoPesos === "aves" ? pesos.reduce((suma, valor) => suma + valor, 0) : unidad === "g" ? pesoTotal / GRAMOS_POR_LIBRA : pesoTotal;
   const { data: parametro } = await supabase.from("parametros").select("valor").eq("nombre", "PRECIO_LB_DEFAULT").maybeSingle();
   const precio = perfil.rol === "admin" ? Number(valor(formData, "precio")) : Number(parametro?.valor ?? 0);
   const errorValidacion = validarVenta(aves, peso, precio);
-  if (errorValidacion) redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?error=${encodeURIComponent(errorValidacion)}&id_operacion=${encodeURIComponent(valor(formData, "id_operacion"))}`);
+  if (errorValidacion) redirigirError(idLote, errorValidacion, valor(formData, "id_operacion"));
   const idVenta = `V-${crypto.randomUUID()}`;
   const { data, error } = await supabase.rpc("crear_venta", {
     p_id_venta: idVenta,
@@ -38,43 +47,49 @@ export async function crearVenta(formData: FormData) {
     p_lugar_entrega: valor(formData, "lugar") || null,
     p_obs: valor(formData, "obs") || null,
     p_entregado: valor(formData, "entregado") === "si",
-    p_pesos: pesos.length ? pesos : null,
+    p_pesos: modoPesos === "aves" ? pesos : null,
   } as never);
-  if (error) redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?error=${encodeURIComponent(error.message)}&id_operacion=${encodeURIComponent(valor(formData, "id_operacion"))}`);
+  if (error) redirigirError(idLote, error.message, valor(formData, "id_operacion"));
   revalidatePath(`/lotes/${encodeURIComponent(idLote)}/ventas`);
   if ((data as { repetido?: boolean } | null)?.repetido) redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?mensaje=${encodeURIComponent("Ya estaba registrado")}`);
+  const resultado = data as { ingreso_usd?: number; peso_vivo_real?: boolean; merma_lb?: number | null; merma_pct?: number | null; rendimiento_pct?: number | null } | null;
+  const confirmacion = perfil.rol === "admin" ? `Venta guardada: ${Number(resultado?.ingreso_usd ?? 0).toFixed(2)} USD · Estado: Progreso${resultado?.peso_vivo_real ? ` · Merma ${Number(resultado.merma_lb ?? 0).toFixed(2)} lb (${Number(resultado.merma_pct ?? 0).toFixed(1)}%) · Rendimiento ${Number(resultado.rendimiento_pct ?? 0).toFixed(1)}%` : " · Sin pesaje preventa; merma no calculada"}` : "Venta guardada · Estado: Progreso";
+  redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?mensaje=${encodeURIComponent(confirmacion)}`);
 }
 
 export async function autorizarVenta(formData: FormData) {
   const { supabase } = await exigirUsuario("admin");
+  const idLote = valor(formData, "id_lote");
   const { data, error } = await supabase.rpc("autorizar_venta", { p_id_venta: valor(formData, "id_venta"), p_id_operacion: valor(formData, "id_operacion") });
-  if (error) throw new Error(error.message);
-  revalidatePath(`/lotes/${encodeURIComponent(valor(formData, "id_lote"))}/ventas`);
-  if ((data as { repetido?: boolean } | null)?.repetido) redirect(`/lotes/${encodeURIComponent(valor(formData, "id_lote"))}/ventas?mensaje=${encodeURIComponent("Ya estaba registrado")}`);
+  if (error) redirigirError(idLote, error.message, valor(formData, "id_operacion"));
+  revalidatePath(`/lotes/${encodeURIComponent(idLote)}/ventas`);
+  if ((data as { repetido?: boolean } | null)?.repetido) redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?mensaje=${encodeURIComponent("Ya estaba registrado")}`);
 }
 
 export async function anularVenta(formData: FormData) {
   const { supabase } = await exigirUsuario("admin");
+  const idLote = valor(formData, "id_lote");
   const { error } = await supabase.rpc("anular_venta", { p_id_venta: valor(formData, "id_venta"), p_motivo: valor(formData, "motivo") });
-  if (error) throw new Error(error.message);
-  revalidatePath(`/lotes/${encodeURIComponent(valor(formData, "id_lote"))}/ventas`);
+  if (error) redirigirError(idLote, error.message, valor(formData, "id_operacion"));
+  revalidatePath(`/lotes/${encodeURIComponent(idLote)}/ventas`);
 }
 
 export async function registrarCobro(formData: FormData) {
   const { supabase } = await exigirUsuario("admin");
+  const idLote = valor(formData, "id_lote");
   const { data, error } = await supabase.rpc("registrar_cobro", { p_id_venta: valor(formData, "id_venta"), p_monto: Number(valor(formData, "monto")), p_fecha: valor(formData, "fecha"), p_forma: valor(formData, "forma_pago"), p_id_operacion: valor(formData, "id_operacion") });
-  if (error) throw new Error(error.message);
-  revalidatePath(`/lotes/${encodeURIComponent(valor(formData, "id_lote"))}/ventas`);
-  if ((data as { repetido?: boolean } | null)?.repetido) redirect(`/lotes/${encodeURIComponent(valor(formData, "id_lote"))}/ventas?mensaje=${encodeURIComponent("Ya estaba registrado")}`);
+  if (error) redirigirError(idLote, error.message);
+  revalidatePath(`/lotes/${encodeURIComponent(idLote)}/ventas`);
+  if ((data as { repetido?: boolean } | null)?.repetido) redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?mensaje=${encodeURIComponent("Ya estaba registrado")}`);
 }
 
 export async function cambiarEntrega(formData: FormData) {
   const { supabase, user, perfil } = await exigirUsuario();
   const idLote = valor(formData, "id_lote");
-  let query = supabase.from("ventas").update({ entregado: true }).eq("id_venta", valor(formData, "id_venta")).eq("estado_venta", "Progreso");
+  let query = supabase.from("ventas").update({ entregado: true }).eq("id_venta", valor(formData, "id_venta")).neq("estado_venta", "Anulada");
   if (perfil.rol !== "admin") query = query.eq("created_by", user.id);
   const { error } = await query;
-  if (error) throw new Error(error.message);
+  if (error) redirigirError(idLote, error.message);
   revalidatePath(`/lotes/${encodeURIComponent(idLote)}/ventas`);
 }
 
