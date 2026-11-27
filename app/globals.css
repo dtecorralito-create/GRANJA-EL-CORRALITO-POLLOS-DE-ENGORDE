@@ -47,3 +47,26 @@ html { font-variant-numeric: tabular-nums; } body { min-height:100dvh; backgroun
 .sidebar-control-links .app-nav-link:hover { color:#fff; background:rgb(148 163 184 / 16%); }
 @media(max-width:767px) { .sidebar-control-links { display:none; } }
 @media(min-width:521px) { .cabecera-lote { align-items:center; } }
+
+/* Navegación adaptable: reservar sitio para la barra fija y evitar desbordes. */
+html, body { max-width:100%; overflow-x:clip; }
+.app-main { min-width:0; max-width:100%; padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
+.panel, .contenido { min-width:0; max-width:100%; }
+.pestanas { max-width:100%; flex-wrap:wrap; }
+.pestanas a { flex:0 1 auto; min-width:0; white-space:nowrap; }
+.lote-mobile-tabs { max-width:calc(100% - 20px); flex-wrap:nowrap; overflow-x:auto; }
+.lote-mobile-tabs a { flex:0 0 auto; }
+.barra-seleccion-ventas { bottom:calc(76px + env(safe-area-inset-bottom)); }
+.barra-seleccion-ventas > span { overflow-wrap:anywhere; }
+.barra-seleccion-ventas .boton { max-width:48%; white-space:normal; }
+@media(min-width:1024px) {
+  .app-main { padding-bottom:0; }
+  .lote-mobile-tabs { display:none; }
+  .barra-seleccion-ventas { bottom:1rem; }
+}
+@media(max-width:480px) {
+  .pestanas { display:flex; width:100%; gap:4px; }
+  .pestanas a { flex:1 1 auto; justify-content:center; padding:8px 10px; }
+  .barra-seleccion-ventas { align-items:stretch; flex-direction:column; }
+  .barra-seleccion-ventas .boton { max-width:none; width:100%; }
+}

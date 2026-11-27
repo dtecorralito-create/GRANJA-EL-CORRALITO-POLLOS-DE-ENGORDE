@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, ClipboardList, Drumstick, Package, Scale, ShoppingCart, Warehouse } from "lucide-react";
+import { CalendarDays, ClipboardList, Drumstick, Package, Scale, Warehouse } from "lucide-react";
 import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja, PARAMETROS_ETAPA } from "@/lib/lotes";
 import { datosEtapa, GRAMOS_POR_LIBRA, parametrosEtapaDesdeFilas, prepararBajasSemanales, prepararConsumoSemanal, porcentaje } from "@/lib/ficha-lote";
@@ -58,7 +58,7 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
       <TarjetaMetrica titulo="Ubicación y fechas" valor={<span className="text-xl">{lote.galpon || "Galpón sin asignar"}</span>} detalle={<span className="grid gap-1"><span className="inline-flex items-center gap-1.5"><CalendarDays size={14}/>Ingreso: {fechaCorta(lote.fecha_ingreso)}</span><span className="inline-flex items-center gap-1.5"><CalendarDays size={14}/>Sacrificio estimado: {fechaCorta(fechaSacrificio.toISOString().slice(0, 10))}</span></span>} icono={CalendarDays} tono="blue"/>
     </div>
     <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2"><GraficaCrecimiento datos={graficaPeso}/><GraficaConsumo datos={graficaConsumo}/></div>
-    <section><h2 className="mb-3 text-sm font-semibold text-slate-700">Accesos rápidos</h2><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[{ texto:"Control", href:`${base}/control/pesos`, Icon:Scale }, { texto:"Ventas", href:`${base}/ventas`, Icon:ShoppingCart }, { texto:"Bodega", href:`${base}/alimento`, Icon:Warehouse }, { texto:"Registros del lote", href:`/registros?lote=${encodeURIComponent(id)}`, Icon:Package }].map(({ texto, href, Icon }) => <Link key={texto} href={href} className="tarjeta flex min-h-14 items-center gap-3 p-3 text-sm font-semibold text-slate-800 transition hover:-translate-y-0.5 hover:bg-white"><Icon size={19} className="shrink-0 text-teal-700"/>{texto}</Link>)}</div></section>
+    <section><h2 className="mb-3 text-sm font-semibold text-slate-700">Accesos rápidos</h2><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[{ texto:"Control", href:`${base}/control/pesos`, Icon:Scale }, { texto:"Bodega", href:`${base}/alimento`, Icon:Warehouse }, { texto:"Registros del lote", href:`/registros?lote=${encodeURIComponent(id)}`, Icon:Package }].map(({ texto, href, Icon }) => <Link key={texto} href={href} className="tarjeta flex min-h-14 items-center gap-3 p-3 text-sm font-semibold text-slate-800 transition hover:-translate-y-0.5 hover:bg-white"><Icon size={19} className="shrink-0 text-teal-700"/>{texto}</Link>)}</div></section>
   </main>;
 }
 
