@@ -66,6 +66,21 @@ export async function autorizarVenta(formData: FormData) {
   if ((data as { repetido?: boolean } | null)?.repetido) redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?mensaje=${encodeURIComponent("Ya estaba registrado")}`);
 }
 
+export async function autorizarVentas(formData: FormData) {
+  const { supabase } = await exigirUsuario("admin");
+  const idLote = valor(formData, "id_lote");
+  const idOperacion = valor(formData, "id_operacion");
+  let ids: string[] = [];
+  try { ids = JSON.parse(valor(formData, "ids")) as string[]; } catch { redirigirError(idLote, "La selección de ventas no es válida.", idOperacion); }
+  if (!ids.length || ids.some((id) => typeof id !== "string")) redirigirError(idLote, "Selecciona al menos una venta.", idOperacion);
+  const { data, error } = await supabase.rpc("autorizar_ventas", { p_ids: ids, p_id_operacion: idOperacion });
+  if (error) redirigirError(idLote, error.message, idOperacion);
+  revalidatePath(`/lotes/${encodeURIComponent(idLote)}/ventas`);
+  const resultado = data as { repetido?: boolean; ingreso_usd?: number; vivas_restantes?: number } | null;
+  if (resultado?.repetido) redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?mensaje=${encodeURIComponent("Ya estaba registrado")}`);
+  redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?mensaje=${encodeURIComponent(`Autorizadas: ${Number(resultado?.ingreso_usd ?? 0).toFixed(2)} USD · Vivas restantes: ${resultado?.vivas_restantes ?? "—"}`)}`);
+}
+
 export async function anularVenta(formData: FormData) {
   const { supabase } = await exigirUsuario("admin");
   const idLote = valor(formData, "id_lote");
@@ -94,11 +109,9 @@ export async function cambiarEntrega(formData: FormData) {
 }
 
 export async function borrarVenta(formData: FormData) {
-  const { supabase, user, perfil } = await exigirUsuario();
+  const { supabase } = await exigirUsuario("admin");
   const idLote = valor(formData, "id_lote");
-  let query = supabase.from("ventas").delete().eq("id_venta", valor(formData, "id_venta")).eq("estado_venta", "Progreso");
-  if (perfil.rol !== "admin") query = query.eq("created_by", user.id);
-  const { error } = await query;
-  if (error) throw new Error(error.message);
+  const { error } = await supabase.from("ventas").delete().eq("id_venta", valor(formData, "id_venta")).eq("estado_venta", "Progreso");
+  if (error) redirigirError(idLote, error.message);
   revalidatePath(`/lotes/${encodeURIComponent(idLote)}/ventas`);
 }
