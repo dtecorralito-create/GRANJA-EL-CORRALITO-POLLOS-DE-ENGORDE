@@ -44,7 +44,7 @@ export function decidirRedireccion({
   ruta: string;
 }): string | null {
   if (
-    ["/login", "/cuenta-inactiva", "/salir", "/manifest.webmanifest"].includes(
+    ["/login", "/cuenta-inactiva", "/salir", "/manifest.webmanifest", "/sw.js"].includes(
       ruta,
     ) ||
     ruta.startsWith("/icono") ||

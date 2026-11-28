@@ -1,3 +1,4 @@
+import { ActivarAvisos } from "@/components/avisos/ActivarAvisos";
 import Link from "next/link";
 import { exigirUsuario } from "@/lib/auth";
 import { salir } from "@/app/cuenta-inactiva/actions";
@@ -22,5 +23,5 @@ function ListaAccesos({ elementos }: { elementos: typeof accesos }) {
 
 export default async function Mas() {
   const { perfil } = await exigirUsuario();
-  return <main className="mx-auto max-w-4xl space-y-7 p-4 pb-24 sm:p-8"><header><h1 className="text-2xl font-semibold text-slate-900">Más</h1><p className="mt-1 text-slate-600">Herramientas y accesos de la granja.</p></header><section className="space-y-3"><h2 className="text-lg font-semibold">Herramientas</h2><ListaAccesos elementos={accesos} /></section>{perfil.rol === "admin" && <section className="space-y-3"><h2 className="text-lg font-semibold">Administración</h2><ListaAccesos elementos={perfil.es_super ? [...administracion, { nombre: "Auditoría", detalle: "Usuarios, movimientos y actividad (solo tú)", href: "/auditoria" }] : administracion} /></section>}<form action={salir}><button className="min-h-12 rounded-lg border border-slate-300 bg-white px-5 font-medium text-slate-800">Cerrar sesión</button></form></main>;
+  return <main className="mx-auto max-w-4xl space-y-7 p-4 pb-24 sm:p-8"><header><h1 className="text-2xl font-semibold text-slate-900">Más</h1><p className="mt-1 text-slate-600">Herramientas y accesos de la granja.</p></header><section className="space-y-3"><h2 className="text-lg font-semibold">Herramientas</h2><ListaAccesos elementos={accesos} /></section>{perfil.rol === "admin" && <section className="space-y-3"><h2 className="text-lg font-semibold">Administración</h2><ListaAccesos elementos={perfil.es_super ? [...administracion, { nombre: "Auditoría", detalle: "Usuarios, movimientos y actividad (solo tú)", href: "/auditoria" }, { nombre: "Enviar aviso", detalle: "Notificación a los teléfonos del equipo (solo tú)", href: "/notificaciones" }] : administracion} /></section>}<ActivarAvisos /><form action={salir}><button className="min-h-12 rounded-lg border border-slate-300 bg-white px-5 font-medium text-slate-800">Cerrar sesión</button></form></main>;
 }
