@@ -24,7 +24,7 @@ export default async function RootLayout({
   return (
     <html lang="es">
       <body>
-        <MarcoTelefono>{perfil ? <AppShell admin={perfil.rol === "admin"} nombre={perfil.nombre} rol={perfil.rol} loteActivo={loteActivo}>{children}</AppShell> : children}</MarcoTelefono>
+        <MarcoTelefono>{perfil ? <AppShell admin={perfil.rol === "admin"} esSuper={Boolean(perfil.es_super)} nombre={perfil.nombre} rol={perfil.rol} loteActivo={loteActivo}>{children}</AppShell> : children}</MarcoTelefono>
       </body>
     </html>
   );

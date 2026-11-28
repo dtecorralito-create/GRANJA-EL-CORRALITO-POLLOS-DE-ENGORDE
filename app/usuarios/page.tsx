@@ -19,7 +19,7 @@ const MENSAJES_ERROR: Record<string, string> = {
   clave_invalida: "La clave temporal debe tener al menos 8 caracteres, con letras y números.",
   rol_invalido: "Selecciona un rol válido.",
   confirmar_eliminar: "Marca la casilla de confirmación para eliminar al usuario.",
-  eliminar_con_datos: "No se puede eliminar: este usuario ya registró información (lotes, ingresos o capital). Desactívalo para que no pueda entrar.",
+  protegida: "La cuenta del superadministrador está protegida: solo ella misma puede cambiar sus datos.",
 };
 
 const MENSAJES_EXITO: Record<string, string> = {
@@ -28,7 +28,7 @@ const MENSAJES_EXITO: Record<string, string> = {
   activado: "Usuario activado: ya puede entrar.",
   desactivado: "Usuario desactivado: ya no puede entrar.",
   clave: "Clave temporal asignada. Al entrar, la app le pedirá crear su contraseña.",
-  eliminado: "Usuario eliminado.",
+  eliminado: "Usuario eliminado. Sus registros se conservan.",
 };
 
 type ParametrosUsuarios = {
@@ -44,7 +44,7 @@ type ParametrosUsuarios = {
 export default async function Usuarios({ searchParams }: { searchParams: Promise<ParametrosUsuarios> }) {
   const { user: usuarioActual } = await exigirUsuario("admin");
   const supabase = await crearClienteServidor();
-  const { data: perfiles } = await supabase.from("perfiles").select("id,nombre,correo,rol,activo").order("nombre");
+  const { data: perfiles } = await supabase.from("perfiles").select("id,nombre,correo,rol,activo,es_super").eq("eliminado", false).order("nombre");
   const q = await searchParams;
 
   return <main className="panel">
@@ -55,21 +55,22 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
       <Tarjeta><h2>Agregar usuario</h2><CrearUsuarioForm valores={{ nombre: q.nombre ?? "", correo: q.correo ?? "", rol: q.rol ?? "operario" }} errorCampo={q.error === "campo" && q.campo && q.mensaje ? { campo: q.campo, mensaje: q.mensaje } : undefined} /></Tarjeta>
       {(perfiles ?? []).map((perfil) => <Tarjeta key={perfil.id}>
         <div className="encabezado-pagina"><div><h2>{perfil.nombre}</h2><p>{perfil.correo}</p></div><span className="estado-etiqueta">{perfil.activo ? "Activo" : "Inactivo"}</span></div>
-        <p>Rol: {perfil.rol === "admin" ? "Administrador" : "Operario"}</p>
-        <details><summary>Editar nombre</summary><form action={editarUsuario}>
+        <p>Rol: {perfil.es_super ? "Superadministrador" : perfil.rol === "admin" ? "Administrador" : "Operario"}</p>
+        {perfil.es_super && perfil.id !== usuarioActual.id && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">Cuenta protegida: solo el superadministrador puede cambiar sus datos.</p>}
+        {!(perfil.es_super && perfil.id !== usuarioActual.id) && <details><summary>Editar nombre</summary><form action={editarUsuario}>
           <input type="hidden" name="id" value={perfil.id} />
           <Campo etiqueta="Nombre"><input name="nombre" defaultValue={perfil.nombre} required /></Campo>
           <Campo etiqueta="Correo"><input name="correo" type="email" defaultValue={perfil.correo} required /></Campo>
           <Boton variante="secundario" type="submit">Guardar cambios</Boton>
-        </form></details>
+        </form></details>}
         {/* Cada acción tiene su propio formulario y botón, para que no se mezclen. */}
         {perfil.id === usuarioActual.id && <p className="mt-3 border-t border-gray-200 pt-3 text-sm text-gray-700">Es tu cuenta: puedes editar tu nombre. <a href="/cambiar-clave" className="font-semibold">Cambiar mi contraseña</a></p>}
-        {perfil.id !== usuarioActual.id && <form action={actualizar} className="mt-3 space-y-2 border-t border-gray-200 pt-3">
+        {perfil.id !== usuarioActual.id && !perfil.es_super && <form action={actualizar} className="mt-3 space-y-2 border-t border-gray-200 pt-3">
           <input type="hidden" name="id" value={perfil.id} /><input type="hidden" name="accion" value="clave" />
           <Campo etiqueta="Asignar clave temporal" ayuda="Mínimo 8 caracteres, con letras y números. Se ve mientras la escribes."><input name="clave" type="text" autoComplete="off" spellCheck={false} data-lpignore="true" minLength={8} required /></Campo>
           <Boton variante="secundario" type="submit">Asignar clave temporal</Boton>
         </form>}
-        {perfil.id !== usuarioActual.id && <>
+        {perfil.id !== usuarioActual.id && !perfil.es_super && <>
           <form action={actualizar} className="mt-3 space-y-2 border-t border-gray-200 pt-3">
             <input type="hidden" name="id" value={perfil.id} /><input type="hidden" name="accion" value="rol" />
             <Campo etiqueta="Rol"><select name="rol" defaultValue={perfil.rol}><option value="operario">Operario</option><option value="admin">Administrador</option></select></Campo>
@@ -82,7 +83,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
           <details className="mt-3 border-t border-gray-200 pt-3"><summary className="cursor-pointer font-semibold text-red-700">Eliminar usuario</summary>
             <form action={actualizar} className="mt-2 space-y-2">
               <input type="hidden" name="id" value={perfil.id} /><input type="hidden" name="accion" value="eliminar" />
-              <label className="flex items-start gap-2 text-sm text-gray-800"><input type="checkbox" name="confirmar" value="si" required className="mt-1" />Confirmo que quiero eliminar a {perfil.nombre}. No se puede deshacer.</label>
+              <label className="flex items-start gap-2 text-sm text-gray-800"><input type="checkbox" name="confirmar" value="si" required className="mt-1" />Confirmo que quiero eliminar a {perfil.nombre}. No podrá volver a entrar; lo que registró se conserva.</label>
               <button type="submit" className="min-h-11 w-full rounded-full bg-red-600 px-4 font-semibold text-white">Eliminar definitivamente</button>
             </form>
           </details>

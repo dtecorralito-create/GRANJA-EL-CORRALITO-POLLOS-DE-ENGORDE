@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { salir } from "@/app/cuenta-inactiva/actions";
 import { Home, ClipboardList, ShoppingCart, BookOpen, Ellipsis, Bird, Wallet, Warehouse, ChartNoAxesCombined, Bell, CircleHelp, Search, LogOut, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
+import { ShieldCheck } from "lucide-react";
+import { RegistroActividad } from "./RegistroActividad";
 
 const general = [
   { label: "Inicio", href: "/", Icon: Home },
@@ -16,7 +18,7 @@ const general = [
 
 type LoteActivo = { id: string; dia: number; diasObjetivo: number } | null;
 
-export default function AppShell({ children, admin, nombre, rol, loteActivo }: { children: ReactNode; admin: boolean; nombre: string; rol: string; loteActivo: LoteActivo }) {
+export default function AppShell({ children, admin, esSuper = false, nombre, rol, loteActivo }: { children: ReactNode; admin: boolean; esSuper?: boolean; nombre: string; rol: string; loteActivo: LoteActivo }) {
   const pathname = usePathname();
   const lote = pathname.match(/^\/lotes\/([^/]+)/);
   const id = lote ? decodeURIComponent(lote[1]) : "";
@@ -39,6 +41,7 @@ export default function AppShell({ children, admin, nombre, rol, loteActivo }: {
   if (["/login", "/cambiar-clave", "/cuenta-inactiva", "/salir"].includes(pathname)) return <>{children}</>;
 
   return <div className="app-shell">
+    <RegistroActividad />
     <aside className="app-sidebar">
       <Link className="app-brand" href="/"><Bird size={22} /><span>El Corralito</span></Link>
       <p className="sidebar-seccion">Menú principal</p>
@@ -52,7 +55,7 @@ export default function AppShell({ children, admin, nombre, rol, loteActivo }: {
         </div>}</div>)}
       </nav></section>}
       <p className="sidebar-seccion sidebar-general">General</p>
-      <nav aria-label="Enlaces generales"><Link href="/avisos" className={`app-nav-link${pathname.startsWith("/avisos") ? " activa" : ""}`}><Bell size={19}/><span>Avisos</span></Link><Link href="/guias" className="app-nav-link"><CircleHelp size={19}/><span>Ayuda</span></Link></nav>
+      <nav aria-label="Enlaces generales"><Link href="/avisos" className={`app-nav-link${pathname.startsWith("/avisos") ? " activa" : ""}`}><Bell size={19}/><span>Avisos</span></Link><Link href="/guias" className="app-nav-link"><CircleHelp size={19}/><span>Ayuda</span></Link>{esSuper && <Link href="/auditoria" className={`app-nav-link${pathname.startsWith("/auditoria") ? " activa" : ""}`}><ShieldCheck size={19}/><span>Auditoría</span></Link>}</nav>
       {/* Formulario y no Link: un Link a /salir se precarga solo y cerraba la sesión sin tocarlo. */}
       <form action={salir}><button type="submit" className="app-nav-link sidebar-logout w-full border-0 bg-transparent text-left"><LogOut size={19}/><span>Cerrar sesión</span></button></form>
       <div className="sidebar-bottom-card"><Link href={loteActivo ? `/lotes/${encodeURIComponent(loteActivo.id)}` : "/lotes/nuevo"}>{loteActivo ? <><p>Lote activo</p><strong>{loteActivo.id}</strong><p>Día {loteActivo.dia} de {loteActivo.diasObjetivo}</p></> : <><strong>Crea tu primer lote</strong><p>Empieza el registro de tu granja</p></>}</Link></div>
@@ -63,7 +66,7 @@ export default function AppShell({ children, admin, nombre, rol, loteActivo }: {
         <form className="desktop-search" action="/registros" method="get"><Search size={18} aria-hidden="true"/><input name="q" type="search" placeholder="Buscar lotes, ventas, clientes…" aria-label="Buscar lotes, ventas o clientes"/></form>
         <Link href="/guias" className="topbar-circle" aria-label="Ayuda"><CircleHelp size={19}/></Link>
         <Link href="/avisos" className="topbar-circle topbar-avisos" aria-label="Avisos"><Bell size={19}/></Link>
-        <div className="topbar-user"><div className="topbar-avatar">{iniciales || "EC"}</div><span><strong>{nombre}</strong><small>{rol}</small></span></div>
+        <div className="topbar-user"><div className="topbar-avatar">{iniciales || "EC"}</div><span><strong>{nombre}</strong><small>{esSuper ? "superadministrador" : rol}</small></span></div>
       </header>
       <main className="app-contenedor">{children}</main>
     </div>

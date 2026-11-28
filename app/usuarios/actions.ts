@@ -60,6 +60,14 @@ const edicionSchema = z.object({
   correo: z.string().trim().email("Escribe un correo válido."),
 });
 
+// La cuenta superadministradora solo la puede modificar ella misma (también lo impide la base).
+async function esCuentaProtegida(id: string, actual: string) {
+  if (id === actual) return false;
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from("perfiles").select("es_super").eq("id", id).maybeSingle();
+  return Boolean(data?.es_super);
+}
+
 export async function editarUsuario(formulario: FormData) {
   const { user } = await exigirUsuario("admin");
   const datos = edicionSchema.safeParse({
@@ -68,6 +76,7 @@ export async function editarUsuario(formulario: FormData) {
     correo: formulario.get("correo"),
   });
   if (!datos.success) redirect("/usuarios?error=edicion_invalida");
+  if (await esCuentaProtegida(datos.data.id, user.id)) redirect("/usuarios?error=protegida");
   const admin = crearClienteAdmin();
   const supabase = await crearClienteServidor();
   const { data: cuenta, error: errorLectura } = await admin.auth.admin.getUserById(datos.data.id);
@@ -93,6 +102,7 @@ export async function actualizar(formulario: FormData) {
   const accion = String(formulario.get("accion") ?? "");
   if (id === user.id && accion !== "activar")
     redirect("/usuarios?error=propia");
+  if (await esCuentaProtegida(id, user.id)) redirect("/usuarios?error=protegida");
   const admin = crearClienteAdmin();
   const supabase = await crearClienteServidor();
   if (accion === "rol") {
@@ -137,9 +147,15 @@ export async function actualizar(formulario: FormData) {
     if (error) redirect("/usuarios?error=actualizar_auth");
   } else if (accion === "eliminar") {
     if (formulario.get("confirmar") !== "si") redirect("/usuarios?error=confirmar_eliminar");
-    // Borra la cuenta; el perfil se borra en cascada. Si el usuario ya registró datos, la base lo impide.
-    const { error } = await admin.auth.admin.deleteUser(id);
-    if (error) redirect("/usuarios?error=eliminar_con_datos");
+    // Borrado lógico: el usuario desaparece de la lista y no puede volver a entrar,
+    // pero TODO lo que registró (lotes, ventas, bajas…) se conserva con su nombre como autor.
+    const { error: errorPerfil } = await supabase.from("perfiles").update({ activo: false, eliminado: true }).eq("id", id);
+    if (errorPerfil) redirect("/usuarios?error=actualizar_perfil");
+    const { error: errorAuth } = await admin.auth.admin.updateUserById(id, { ban_duration: "876000h" });
+    if (errorAuth) {
+      await supabase.from("perfiles").update({ activo: true, eliminado: false }).eq("id", id);
+      redirect("/usuarios?error=actualizar_auth");
+    }
     redirect("/usuarios?exito=eliminado");
   } else {
     redirect("/usuarios?error=accion_invalida");

@@ -10,7 +10,7 @@ export async function obtenerPerfil() {
   if (!user) return { user: null, perfil: null, supabase };
   const { data } = await supabase
     .from("perfiles")
-    .select("id,nombre,correo,rol,activo")
+    .select("id,nombre,correo,rol,activo,es_super,eliminado")
     .eq("id", user.id)
     .maybeSingle();
   return { user, perfil: data, supabase };

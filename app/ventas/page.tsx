@@ -27,6 +27,6 @@ export default async function VentasGlobales({ searchParams }: { searchParams: P
     <p>Ventas recientes de todos los lotes.</p>
     {opcionesLote.length > 0 && <section className="mb-5 rounded-xl border border-white/60 bg-white/75 p-4"><h2 className="mb-3 font-semibold">Nueva venta</h2><SelectorLoteVenta lotes={opcionesLote} destino="global" /></section>}
     <Pestanas activa={filtro} opciones={admin ? ["Todas", "Por autorizar", "Por entregar", "Deben", "Pagadas"] : ["Todas", "Por entregar"]} baseHref="/ventas" />
-    {rows.length ? <ListaVentas ventas={rows} loteId={rows[0].id_lote} admin={admin} fecha={new Date().toISOString().slice(0, 10)} /> : <EstadoVacio titulo="Sin ventas recientes" detalle="Las ventas registradas aparecerán aquí." />}
+    {rows.length ? <ListaVentas ventas={rows} loteId={rows[0].id_lote} admin={admin} puedeAutorizar={Boolean(perfil.es_super)} fecha={new Date().toISOString().slice(0, 10)} /> : <EstadoVacio titulo="Sin ventas recientes" detalle="Las ventas registradas aparecerán aquí." />}
   </main>;
 }

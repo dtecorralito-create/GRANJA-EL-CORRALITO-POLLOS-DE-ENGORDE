@@ -40,6 +40,6 @@ export default async function Ventas({ params, searchParams }: { params: Promise
     {error && <Aviso>{error}</Aviso>}{mensaje && <Aviso tipo="exito">{mensaje}</Aviso>}
     {formulario && <ListaVentas ventas={[]} loteId={loteId} admin={admin} fecha={hoyGranja()} formulario={formulario} iniciarNueva={nueva === "1"} />}
     <Pestanas activa={filtro} opciones={admin ? ["Todas", "Por autorizar", "Por entregar", "Deben", "Pagadas"] : ["Todas", "Por entregar"]} baseHref={`/lotes/${encodeURIComponent(id)}/ventas`} />
-    {rows.length === 0 ? <EstadoVacio titulo="Sin ventas" detalle="Las ventas del lote aparecerán aquí." /> : <ListaVentas ventas={rows} loteId={loteId} admin={admin} fecha={hoyGranja()} />}
+    {rows.length === 0 ? <EstadoVacio titulo="Sin ventas" detalle="Las ventas del lote aparecerán aquí." /> : <ListaVentas ventas={rows} loteId={loteId} admin={admin} puedeAutorizar={Boolean(perfil.es_super)} fecha={hoyGranja()} />}
   </main>;
 }
