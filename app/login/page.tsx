@@ -1,5 +1,7 @@
+import { redirect } from "next/navigation";
 import { iniciarSesion } from "./actions";
 import LoginForm from "@/components/login/LoginForm";
+import { obtenerPerfil } from "@/lib/auth";
 
 function IlustracionGranja() {
   return (
@@ -22,6 +24,9 @@ function IlustracionGranja() {
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; vencida?: string }> }) {
   const q = await searchParams;
+  // Si ya hay sesión activa, el login no se muestra: se va al Inicio.
+  const { perfil } = await obtenerPerfil();
+  if (perfil?.activo) redirect("/");
   return (
     <main className="login-fondo">
       <div className="login-destellos" aria-hidden="true" />

@@ -34,6 +34,8 @@ export default function AppShell({ children, admin, nombre, rol, loteActivo }: {
     </Link>;
   };
   const iniciales = nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => parte[0]).join("").toLocaleUpperCase("es");
+  // Pantallas de acceso: nunca dentro del menú, aunque haya sesión.
+  if (["/login", "/cambiar-clave", "/cuenta-inactiva", "/salir"].includes(pathname)) return <>{children}</>;
 
   return <div className="app-shell">
     <aside className="app-sidebar">
