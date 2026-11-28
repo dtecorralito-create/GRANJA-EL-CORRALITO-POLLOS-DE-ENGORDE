@@ -35,7 +35,7 @@ export default async function Gastos({ params, searchParams }: { params: Promise
   return <main className="panel space-y-4">
     <p><Link href={`/lotes/${encodeURIComponent(id)}/ventas`}>← Volver a ventas</Link></p>
     {query.error && <Aviso>{query.error}</Aviso>}{query.mensaje && <Aviso tipo="exito">{query.mensaje}</Aviso>}
-    <Tarjeta><h1>Gastos del lote</h1><p className="text-sm text-slate-600">El alimento se registra en Bodega y la sanidad en Control › Tratamientos.</p>
+    <Tarjeta><h1>Gastos del lote</h1><p className="text-sm text-slate-600">El alimento se registra en Bodega y la sanidad en Control › Tratamientos.</p><Link href="/gastos" className="my-3 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-900 no-underline"><span><strong className="block">¿El gasto es de varios lotes?</strong><span className="text-sm">Ej.: pago de un trabajador o una báscula para todos. Regístralo una vez como gasto compartido y se reparte entre los lotes activos.</span></span><span aria-hidden="true" className="text-xl">›</span></Link>
       <FormularioGasto action={guardarGasto} loteId={loteId} fecha={hoyGranja()} categorias={categorias} idOperacion={query.id_operacion ?? crypto.randomUUID()} />
     </Tarjeta>
     <Tarjeta><h2>Egresos por categoría</h2><GraficaEgresos datos={egresos} /></Tarjeta>
