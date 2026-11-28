@@ -4,7 +4,7 @@ import LoginForm from "@/components/login/LoginForm";
 function IlustracionGranja() {
   return (
     <svg className="login-ilustracion" viewBox="0 0 380 180" role="img" aria-label="Granja entre colinas verdes">
-      <circle cx="350" cy="42" r="22" fill="#f6d98a" />
+      <circle cx="344" cy="86" r="19" fill="#f6d98a" />
       <path d="M0 115 Q70 60 150 114 T310 103 T430 115 V190 H0Z" fill="#36795d" />
       <path d="M0 139 Q90 88 180 137 T360 128 T460 144 V190 H0Z" fill="#245f4d" />
       <g fill="#174b40">
@@ -42,8 +42,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         .login-destellos{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 13% 22%,#ffffff30 0 2px,transparent 3px),radial-gradient(circle at 84% 19%,#ffffff38 0 2px,transparent 3px),radial-gradient(circle at 75% 79%,#d5ffe633 0 3px,transparent 4px),radial-gradient(circle at 22% 76%,#ffffff26 0 2px,transparent 3px)}
         .login-tarjeta{position:relative;width:min(100%,380px);overflow:hidden;border-radius:24px;background:white;box-shadow:0 28px 70px #063e354d;border:1px solid #ffffff70}
         .login-cabecera{height:214px;position:relative;display:flex;align-items:flex-start;justify-content:center;text-align:center;color:#fff;background:linear-gradient(155deg,#14594e,#28785c);overflow:hidden}
-        .login-ilustracion{position:absolute;bottom:0;left:0;width:100%;height:154px}
-        .login-marca{position:relative;z-index:1;padding:26px 12px 0;text-shadow:0 1px 8px #124b3c66}.login-marca h1{font-size:23px;line-height:1.2;font-weight:750;letter-spacing:-.03em;margin:0}.login-marca p{margin:7px 0 0;font-size:13px;color:#e1f3e9}
+        .login-ilustracion{position:absolute;bottom:0;left:0;width:100%;height:145px;z-index:0}
+        .login-marca{position:relative;z-index:1;padding:20px 12px 0;text-shadow:0 1px 8px #124b3c66}.login-marca h1{font-size:23px;line-height:1.2;font-weight:750;letter-spacing:-.03em;margin:0;color:#fff}.login-marca p{margin:7px 0 0;font-size:13px;color:#fff}
         .login-cuerpo{padding:25px 24px 27px}.login-cuerpo h2{margin:0 0 19px;color:#183d32;font-size:16px;font-weight:800;letter-spacing:.12em;text-align:center}
         .login-error,.login-exito{padding:11px 13px;border-radius:12px;font-size:14px;margin:0 0 14px}.login-error{background:#fff0ed;color:#9c3024;border:1px solid #f4c6be}.login-exito{background:#edf8f0;color:#205c38;border:1px solid #c6e7ce}
         @media(max-width:390px){.login-fondo{padding:16px 12px}.login-cabecera{height:205px}.login-cuerpo{padding:23px 20px 24px}}

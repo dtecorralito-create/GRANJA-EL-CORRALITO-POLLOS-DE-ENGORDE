@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ClipboardList, ShoppingCart, BookOpen, Ellipsis, Bird, Wallet, Warehouse, ChartNoAxesCombined } from "lucide-react";
+import { Home, ClipboardList, ShoppingCart, BookOpen, Ellipsis, Bird, Wallet, Warehouse, ChartNoAxesCombined, Bell, CircleHelp, Search, LogOut, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
 
 const general = [
@@ -13,14 +13,16 @@ const general = [
   { label: "Más", href: "/mas", Icon: Ellipsis },
 ];
 
-export default function AppShell({ children, admin }: { children: ReactNode; admin: boolean }) {
+type LoteActivo = { id: string; dia: number; diasObjetivo: number } | null;
+
+export default function AppShell({ children, admin, nombre, rol, loteActivo }: { children: ReactNode; admin: boolean; nombre: string; rol: string; loteActivo: LoteActivo }) {
   const pathname = usePathname();
   const lote = pathname.match(/^\/lotes\/([^/]+)/);
   const id = lote ? decodeURIComponent(lote[1]) : "";
   const base = `/lotes/${encodeURIComponent(id)}`;
   const seccionesLote = id ? [
     { label: "Ventas", href: `${base}/ventas`, Icon: ShoppingCart },
-    ...(admin ? [{ label: "Gastos", href: `${base}/gastos`, Icon: Wallet }, { label: "Ingresos", href: `${base}/ingresos`, Icon: Wallet }] : []),
+    ...(admin ? [{ label: "Gastos", href: `${base}/gastos`, Icon: Wallet }, { label: "Ingresos", href: `${base}/ingresos`, Icon: TrendingUp }] : []),
     { label: "Control", href: `${base}/control/pesos`, Icon: ChartNoAxesCombined },
     { label: "Gestión", href: `${base}/gestion`, Icon: Warehouse },
   ] : [];
@@ -31,19 +33,36 @@ export default function AppShell({ children, admin }: { children: ReactNode; adm
       <item.Icon size={19} strokeWidth={1.8} /><span>{item.label}</span>
     </Link>;
   };
+  const iniciales = nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => parte[0]).join("").toLocaleUpperCase("es");
 
   return <div className="app-shell">
     <aside className="app-sidebar">
       <Link className="app-brand" href="/"><Bird size={22} /><span>El Corralito</span></Link>
+      <p className="sidebar-seccion">Menú principal</p>
       <nav aria-label="Navegación principal">{navegacionGeneral.map((item) => enlace(item))}</nav>
-      {seccionesLote.length > 0 && <section className="sidebar-lote"><nav aria-label="Secciones del lote">
+      {seccionesLote.length > 0 && <section className="sidebar-lote"><p>Lote</p><nav aria-label="Secciones del lote">
         {seccionesLote.map((item) => <div key={item.label}>{enlace(item)}{item.label === "Control" && <div className="sidebar-control-links">
+          <Link href={`${base}/control/diario`} className="app-nav-link">Diario</Link>
+          <Link href={`${base}/control/mortalidad`} className="app-nav-link">Bajas</Link>
           <Link href={`${base}/control/pesos`} className="app-nav-link">Peso semanal</Link>
           <Link href={`${base}/control/preventa`} className="app-nav-link">Pesaje preventa</Link>
         </div>}</div>)}
       </nav></section>}
+      <p className="sidebar-seccion sidebar-general">General</p>
+      <nav aria-label="Enlaces generales"><Link href="/avisos" className={`app-nav-link${pathname.startsWith("/avisos") ? " activa" : ""}`}><Bell size={19}/><span>Avisos</span></Link><Link href="/guias" className="app-nav-link"><CircleHelp size={19}/><span>Ayuda</span></Link></nav>
+      <Link href="/salir" className="app-nav-link sidebar-logout"><LogOut size={19}/><span>Cerrar sesión</span></Link>
+      <div className="sidebar-bottom-card"><Link href={loteActivo ? `/lotes/${encodeURIComponent(loteActivo.id)}` : "/lotes/nuevo"}>{loteActivo ? <><p>Lote activo</p><strong>{loteActivo.id}</strong><p>Día {loteActivo.dia} de {loteActivo.diasObjetivo}</p></> : <><strong>Crea tu primer lote</strong><p>Empieza el registro de tu granja</p></>}</Link></div>
     </aside>
-    <div className="app-main">{children}</div>
+    <div className="app-main">
+      <header className="mobile-topbar"><Link className="app-brand" href="/"><Bird size={22}/><strong>El Corralito</strong></Link><Link className="topbar-avisos" href="/avisos" aria-label="Avisos"><Bell size={22}/></Link></header>
+      <header className="desktop-topbar">
+        <form className="desktop-search" action="/registros" method="get"><Search size={18} aria-hidden="true"/><input name="q" type="search" placeholder="Buscar lotes, ventas, clientes…" aria-label="Buscar lotes, ventas o clientes"/></form>
+        <Link href="/guias" className="topbar-circle" aria-label="Ayuda"><CircleHelp size={19}/></Link>
+        <Link href="/avisos" className="topbar-circle topbar-avisos" aria-label="Avisos"><Bell size={19}/></Link>
+        <div className="topbar-user"><div className="topbar-avatar">{iniciales || "EC"}</div><span><strong>{nombre}</strong><small>{rol}</small></span></div>
+      </header>
+      <main className="app-contenedor">{children}</main>
+    </div>
     <nav className="app-bottom-nav" aria-label="Navegación principal">{navegacionGeneral.map((item) => enlace(item, true))}</nav>
   </div>;
 }

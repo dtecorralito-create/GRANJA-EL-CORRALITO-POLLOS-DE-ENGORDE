@@ -67,11 +67,11 @@ export function calcularDkpis(input: {
   });
   const scoreItems = [
     ["RENT", "Rentabilidad", rentabilidad, p.RENT_VERDE ?? 25, p.RENT_ROJO ?? 15, ventas.length > 0, "Mejora el precio de venta o reduce costos."],
-    ["ICA", "ICA", ica, p.ICA_VERDE ?? 2.3, p.ICA_ROJO ?? 2.5, ica > 0, "Revisa desperdicio, calidad de alimento y conversiÃ³n."],
-    ["VIAB", "Viabilidad", viabilidad, p.VIAB_VERDE ?? 96, p.VIAB_ROJO ?? 94, true, "Refuerza bioseguridad, ventilaciÃ³n y atenciÃ³n temprana."],
+    ["ICA", "ICA", ica, p.ICA_VERDE ?? 2.3, p.ICA_ROJO ?? 2.5, ica > 0, "Revisa desperdicio, calidad de alimento y conversión."],
+    ["VIAB", "Viabilidad", viabilidad, p.VIAB_VERDE ?? 96, p.VIAB_ROJO ?? 94, true, "Refuerza bioseguridad, ventilación y atención temprana."],
     ["COSTO_LB", "Costo por libra", costoLb, p.COSTOLB_VERDE ?? 0.66, p.COSTOLB_ROJO ?? 0.75, costoLb > 0, "Compara costo de alimento y gastos por libra."],
-    ["MARGEN_LB", "Margen por libra", margenLb, p.MARGENLB_VERDE ?? 0.3, p.MARGENLB_ROJO ?? 0.2, ventas.length > 0, "Negocia precio y evita pÃ©rdidas de peso."],
-    ["PESO", "Peso promedio", pesoFinal, p.PESO_OBJETIVO_LB ?? 6, (p.PESO_OBJETIVO_LB ?? 6) * 0.85, pesoFinal > 0, "Ajusta alimentaciÃ³n y manejo para llegar al peso objetivo."],
+    ["MARGEN_LB", "Margen por libra", margenLb, p.MARGENLB_VERDE ?? 0.3, p.MARGENLB_ROJO ?? 0.2, ventas.length > 0, "Negocia precio y evita pérdidas de peso."],
+    ["PESO", "Peso promedio", pesoFinal, p.PESO_OBJETIVO_LB ?? 6, (p.PESO_OBJETIVO_LB ?? 6) * 0.85, pesoFinal > 0, "Ajusta alimentación y manejo para llegar al peso objetivo."],
     ["PCT_ALI", "% Alimento", pctAlimento, p.PCTALI_VERDE ?? 72, p.PCTALI_ROJO ?? 78, pctAlimento > 0, "Reduce desperdicio y revisa el costo de compra."],
   ] as const;
   const scoreDetalle: DatoScore[] = scoreItems.map(([clave, nombre, valor, verde, rojo, valido, mejora]) => {
@@ -84,12 +84,12 @@ export function calcularDkpis(input: {
   const estadoBiomasa = serieBio.length < 2 ? "info" : serieBio.at(-1)!.biomasa >= serieBio.at(-2)!.biomasa ? "verde" : "rojo";
   const kpis = [
     { nombre: "Viabilidad", valor: viabilidad, unidad: "%", estado: estadoDkpi(viabilidad, p.VIAB_VERDE ?? 96, p.VIAB_ROJO ?? 94) },
-    { nombre: "ConversiÃ³n (ICA)", valor: ica, unidad: "", estado: estadoDkpi(ica, p.ICA_VERDE ?? 2.3, p.ICA_ROJO ?? 2.5) },
+    { nombre: "Conversión (ICA)", valor: ica, unidad: "", estado: estadoDkpi(ica, p.ICA_VERDE ?? 2.3, p.ICA_ROJO ?? 2.5) },
     { nombre: "Alimento por libra producida", valor: costoAliLb, unidad: "$ / lb", estado: "info" as EstadoDkpi },
     { nombre: "Libras de pollo en pie", valor: input.cerrado ? lbVivoVend : lbEnPie, unidad: "lb", estado: estadoBiomasa },
     { nombre: "Merma de peso", valor: mermaPct, extra: mermaLb, unidad: "%", estado: mermaEstado },
     { nombre: "Mortalidad", valor: mortalidadPct, unidad: "%", estado: estadoDkpi(mortalidadPct, p.MORT_VERDE ?? 4, p.MORT_ROJO ?? 6) },
-    { nombre: "Engorde por dÃ­a", valor: gdp, gramos: gdp * GRAMOS_POR_LIBRA_DKPI, unidad: "lb / dÃ­a", estado: gdp < 0 ? "rojo" as EstadoDkpi : estadoDkpi(gdp, p.GDP_VERDE ?? 0.132, p.GDP_ROJO ?? 0.121) },
+    { nombre: "Engorde por día", valor: gdp, gramos: gdp * GRAMOS_POR_LIBRA_DKPI, unidad: "lb / día", estado: gdp < 0 ? "rojo" as EstadoDkpi : estadoDkpi(gdp, p.GDP_VERDE ?? 0.132, p.GDP_ROJO ?? 0.121) },
     { nombre: "Uniformidad", valor: individuales.length ? DIV(uniformes, individuales.length) * 100 : null, extra: cv, unidad: "%", estado: "info" as EstadoDkpi },
   ];
   const avesBase = avesVendidas + (input.cerrado ? 0 : input.avesVivas) || input.avesIniciales;
