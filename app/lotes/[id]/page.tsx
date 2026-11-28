@@ -7,6 +7,7 @@ import { costoPollitoPorAve, hoyGranja, PARAMETROS_ETAPA } from "@/lib/lotes";
 import { datosEtapa, GRAMOS_POR_LIBRA, parametrosEtapaDesdeFilas, prepararBajasSemanales, prepararConsumoSemanal, porcentaje } from "@/lib/ficha-lote";
 import { GraficaConsumo, GraficaCrecimiento } from "@/components/ficha/GraficasFicha";
 import { calcularDkpis } from "@/lib/dkpi-calculos";
+import { alimentoFaltantePorAve, calcularCostoLibra, costoPromedioAlimento } from "@/lib/costo-libra";
 import { TarjetaScore } from "@/components/kpis/PanelKpis";
 
 const fechaCorta = (fecha: string) => new Date(`${fecha}T12:00:00Z`).toLocaleDateString("es-EC", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
@@ -30,7 +31,7 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
     supabase.from("v_lotes_resumen").select("bajas,vendidas,aves_vivas").eq("id_lote", id).maybeSingle(),
     supabase.from("bajas").select("fecha,num_ave").eq("id_lote", id),
     supabase.from("control_peso").select("edad_dias,peso_prom_lb").eq("id_lote", id).order("edad_dias"),
-    supabase.from("tabla_referencia").select("genetica,edad_dias,peso_lb").order("edad_dias"),
+    supabase.from("tabla_referencia").select("genetica,edad_dias,peso_lb,consumo_dia_lb").order("edad_dias"),
     supabase.from("registro_diario").select("fecha,consumo_alimento_lb").eq("id_lote", id).gte("fecha", hoyISOdesdeSieteDias(hoy)),
     supabase.from("parametros").select("nombre,valor"),
   ]);
@@ -80,6 +81,23 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
   });
   if (!admin) datosScore.score.detalle = datosScore.score.detalle.filter((x) => !["RENT", "COSTO_LB", "MARGEN_LB", "PCT_ALI"].includes(x.clave));
   const base = `/lotes/${encodeURIComponent(id)}`;
+  // Inversión y costo por libra (solo admin): hasta hoy y proyectado al día objetivo.
+  const costoPollitosLote = Number((lote as typeof lote & { costo_pollito_total?: number }).costo_pollito_total ?? 0);
+  const ultimoPeso = (pesos ?? []).length ? Number((pesos ?? [])[(pesos ?? []).length - 1].peso_prom_lb) : null;
+  const pesoSacrificio = curvaLote.find((fila) => Number(fila.edad_dias) === diasObjetivo)?.peso_lb ?? curvaLote[curvaLote.length - 1]?.peso_lb ?? null;
+  const costoLibra = admin ? calcularCostoLibra({
+    costoPollitos: costoPollitosLote,
+    costoAlimento: (entregasScore ?? []).reduce((s, x) => s + Number(x.costo_lb ?? 0) * Number(x.cantidad_lb), 0),
+    costoGastos: (gastosScore ?? []).reduce((s, x) => s + Number(x.monto ?? 0), 0),
+    costoSanidad: (sanidadScore ?? []).reduce((s, x) => s + Number(x.monto_usd ?? 0), 0),
+    avesVivas,
+    pesoActualLb: ultimoPeso,
+    pesoSacrificioLb: pesoSacrificio == null ? null : Number(pesoSacrificio),
+    alimentoFaltanteLbPorAve: alimentoFaltantePorAve(curvaLote.map((fila) => ({ edad_dias: Number(fila.edad_dias), consumo_dia_lb: Number((fila as { consumo_dia_lb?: number | null }).consumo_dia_lb ?? 0) })), etapa.dia, diasObjetivo),
+    costoAlimentoLb: costoPromedioAlimento((entregasScore ?? []).map((x) => ({ cantidad_lb: Number(x.cantidad_lb), costo_lb: x.costo_lb == null ? null : Number(x.costo_lb) }))),
+  }) : null;
+  const usd = (valor: number | null) => (valor == null ? "—" : `$${valor.toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+  const lb = (valor: number | null) => (valor == null ? "—" : `${valor.toLocaleString("es-EC", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} lb`);
 
   return <main className="space-y-5 p-4 sm:p-6">
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -88,7 +106,14 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
       <section className="tarjeta min-w-0 p-4 sm:p-5"><div className="flex items-center justify-between"><div><p className="text-sm font-medium text-slate-600">Etapa y progreso</p><p className="mt-2 text-xl font-semibold tabular-nums">Día {etapa.dia} <span className="text-sm font-normal text-slate-500">de {etapa.diasObjetivo}</span></p></div><Scale className="text-indigo-700" size={21}/></div><p className="mt-1 text-sm font-medium text-indigo-800">{etapa.etapa} · faltan {etapa.faltan} días</p><div className="relative mt-4 flex h-3 overflow-visible rounded-full bg-slate-100" aria-label={`Progreso ${numero(etapa.avance)} por ciento`}>{etapa.tramos.map((tramo, i) => <span key={tramo.etapa} className={`h-full ${["bg-sky-300", "bg-indigo-300", "bg-violet-300", "bg-amber-300"][i]}`} style={{ width: `${tramo.ancho}%` }} />)}<span className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-indigo-700 shadow" style={{ left: `${etapa.avance}%` }}/></div><div className="mt-2 flex justify-between text-[10px] text-slate-500"><span>Preinicial</span><span>Inicial</span><span>Engorde</span><span>Finalizador</span></div><p className="mt-2 text-xs text-slate-600">{etapa.siguiente ? `Pasa a ${etapa.siguiente.etapa} en ${etapa.siguiente.enDias} días` : "Etapa final del ciclo"}</p></section>
       <TarjetaMetrica titulo="Ubicación y fechas" valor={<span className="text-xl">{lote.galpon || "Galpón sin asignar"}</span>} detalle={<span className="grid gap-1"><span className="inline-flex items-center gap-1.5"><CalendarDays size={14}/>Ingreso: {fechaCorta(lote.fecha_ingreso)}</span><span className="inline-flex items-center gap-1.5"><CalendarDays size={14}/>Sacrificio estimado: {fechaCorta(fechaSacrificio.toISOString().slice(0, 10))}</span></span>} icono={CalendarDays} tono="blue"/>
     </div>
-    {admin && <p className="tarjeta p-4 text-base">Costo por pollito: <strong className="tabular-nums">${costoPollitoPorAve(Number((lote as typeof lote & { costo_pollito_total?: number }).costo_pollito_total ?? 0), Number(lote.aves_iniciales)).toFixed(2)}</strong></p>}
+    {costoLibra && <section className="tarjeta p-4 sm:p-5">
+      <h2 className="text-base font-semibold text-gray-900">Inversión y costo por libra</h2>
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Invertido hasta hoy</p><p className="text-2xl font-bold tabular-nums text-gray-900">{usd(costoLibra.invertido)}</p><p className="text-xs text-gray-600">Pollitos {usd(costoPollitosLote)} · {usd(costoPollitoPorAve(costoPollitosLote, Number(lote.aves_iniciales)))} por pollito</p></div>
+        <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Costo por libra hasta hoy</p><p className="text-2xl font-bold tabular-nums text-gray-900">{usd(costoLibra.costoLbHoy)}</p><p className="text-xs text-gray-600">{costoLibra.librasHoy == null ? "Registra un control de peso" : `Sobre ${lb(costoLibra.librasHoy)} en pie`}</p></div>
+        <div className="rounded-xl bg-emerald-50 p-3"><p className="text-sm font-medium text-emerald-900">Costo por libra al cierre (proyección)</p><p className="text-2xl font-bold tabular-nums text-emerald-900">{usd(costoLibra.costoLbCierre)}</p><p className="text-xs text-emerald-900">{costoLibra.costoLbCierre == null ? "Registra una compra de alimento para conocer su costo" : `${usd(costoLibra.invertidoCierre)} ÷ ${lb(costoLibra.librasCierre)} esperadas el día ${diasObjetivo} (incluye ${lb(costoLibra.alimentoFaltanteLb)} de alimento que falta)`}</p></div>
+      </div>
+    </section>}
     <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2"><GraficaCrecimiento datos={graficaPeso}/><GraficaConsumo datos={graficaConsumo}/></div>
     <div className="max-w-md"><TarjetaScore score={datosScore.score} compacto/></div>
     <section className="hidden lg:block"><h2 className="mb-3 text-sm font-semibold text-slate-700">Accesos rápidos</h2><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[{ texto:"Control", href:`${base}/control/pesos`, Icon:Scale }, { texto:"Bodega", href:`${base}/alimento`, Icon:Warehouse }, { texto:"Registros del lote", href:`/registros?lote=${encodeURIComponent(id)}`, Icon:Package }].map(({ texto, href, Icon }) => <Link key={texto} href={href} className="tarjeta flex min-h-14 items-center gap-3 p-3 text-sm font-semibold text-slate-800 transition hover:-translate-y-0.5 hover:bg-white"><Icon size={19} className="shrink-0 text-teal-700"/>{texto}</Link>)}</div></section>

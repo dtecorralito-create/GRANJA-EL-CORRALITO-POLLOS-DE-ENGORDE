@@ -56,6 +56,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ v
     ingresosSemanales = [...semanaPorClave].sort(([a], [b]) => a.localeCompare(b)).slice(-8).map(([fecha, ingresos]) => ({ etiqueta: new Intl.DateTimeFormat("es-EC", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${fecha}T12:00:00Z`)), ingresos }));
     ventasRecientes = [...ventasRows].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 5).map((v) => ({ id_venta: v.id_venta, id_lote: v.id_lote, fecha: v.fecha, cliente: v.cliente || "Consumidor final", ingreso_usd: Number(v.ingreso_usd ?? 0), estado_venta: v.estado_venta, saldo_usd: Number(v.saldo_usd ?? 0) }));
     const gastosRows = [
+      // Compra de pollitos de cada lote activo (costo total registrado al crear el lote).
+      ...activos.map((lote) => ({ id_lote: lote.id_lote, monto: Number(lote.costo_pollito_total ?? 0) })),
       ...(gastos ?? []).map((fila) => ({ id_lote: fila.id_lote, monto: Number(fila.monto ?? 0) })),
       ...(sanidad ?? []).map((fila) => ({ id_lote: fila.id_lote, monto: Number(fila.monto_usd ?? 0) })),
       ...(entregas ?? []).map((fila) => ({ id_lote: fila.id_lote, monto: Number(fila.cantidad_lb ?? 0) * Number(fila.costo_lb ?? 0) })),

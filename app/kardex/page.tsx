@@ -24,7 +24,8 @@ export default async function Kardex() {
   for (const v of ventasQ.data ?? []) if (v.estado_venta === "Autorizada") agregar(movimientos, v, "Ingreso", "Ventas", `Venta ${v.id_venta}`, v.ingreso_usd, v.id_lote);
   for (const i of ingresosQ.data ?? []) if (i.pagado) agregar(movimientos, i, "Ingreso", "Ingresos del lote", i.tipo, i.total, i.id_lote);
   for (const c of comprasQ.data ?? []) agregar(movimientos, c, "Egreso", "Alimento", `Compra ${c.tipo_alimento}`, c.costo_total, null);
-  for (const l of lotesQ.data ?? []) agregar(movimientos, l, "Egreso", "Pollitos", `Pollitos ${l.id_lote}`, l.costo_pollito_total, l.id_lote);
+  // El lote guarda la fecha como fecha_ingreso: la compra de pollitos se registra ese día.
+  for (const l of lotesQ.data ?? []) agregar(movimientos, { fecha: l.fecha_ingreso }, "Egreso", "Pollitos", `Compra de pollitos ${l.id_lote}`, l.costo_pollito_total, l.id_lote);
   for (const g of gastosQ.data ?? []) if (g.estado === "Pagado") agregar(movimientos, g, "Egreso", g.categoria, g.descripcion || g.categoria, g.monto, g.id_lote);
   for (const s of sanidadQ.data ?? []) agregar(movimientos, s, "Egreso", "Sanidad", s.producto, s.monto_usd, s.id_lote);
   for (const m of capitalQ.data ?? []) {
