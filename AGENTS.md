@@ -32,3 +32,4 @@ Estilo SaaS profesional (Linear, Stripe, Raycast) con cristal sobrio: shadcn/ui 
 - El operario nunca recibe dinero (precios, costos, montos) en props ni HTML.
 - Cambios de base: migración NUEVA `supabase/migrations/00NN_*.sql` (las 0001–0005 ya están en producción: no las edites).
 - Antes de entregar, deja en verde: `npm.cmd test`, `npx.cmd tsc --noEmit`, `npm.cmd run lint`, `npm.cmd run build`.
+

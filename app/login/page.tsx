@@ -4,7 +4,7 @@ import LoginForm from "@/components/login/LoginForm";
 function IlustracionGranja() {
   return (
     <svg className="login-ilustracion" viewBox="0 0 380 180" role="img" aria-label="Granja entre colinas verdes">
-      <circle cx="300" cy="42" r="22" fill="#f6d98a" />
+      <circle cx="350" cy="42" r="22" fill="#f6d98a" />
       <path d="M0 115 Q70 60 150 114 T310 103 T430 115 V190 H0Z" fill="#36795d" />
       <path d="M0 139 Q90 88 180 137 T360 128 T460 144 V190 H0Z" fill="#245f4d" />
       <g fill="#174b40">
@@ -51,3 +51,4 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
     </main>
   );
 }
+
