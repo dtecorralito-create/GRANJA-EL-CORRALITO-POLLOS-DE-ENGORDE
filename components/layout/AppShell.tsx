@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { salir } from "@/app/cuenta-inactiva/actions";
 import { Home, ClipboardList, ShoppingCart, BookOpen, Ellipsis, Bird, Wallet, Warehouse, ChartNoAxesCombined, Bell, CircleHelp, Search, LogOut, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -52,7 +53,8 @@ export default function AppShell({ children, admin, nombre, rol, loteActivo }: {
       </nav></section>}
       <p className="sidebar-seccion sidebar-general">General</p>
       <nav aria-label="Enlaces generales"><Link href="/avisos" className={`app-nav-link${pathname.startsWith("/avisos") ? " activa" : ""}`}><Bell size={19}/><span>Avisos</span></Link><Link href="/guias" className="app-nav-link"><CircleHelp size={19}/><span>Ayuda</span></Link></nav>
-      <Link href="/salir" className="app-nav-link sidebar-logout"><LogOut size={19}/><span>Cerrar sesión</span></Link>
+      {/* Formulario y no Link: un Link a /salir se precarga solo y cerraba la sesión sin tocarlo. */}
+      <form action={salir}><button type="submit" className="app-nav-link sidebar-logout w-full border-0 bg-transparent text-left"><LogOut size={19}/><span>Cerrar sesión</span></button></form>
       <div className="sidebar-bottom-card"><Link href={loteActivo ? `/lotes/${encodeURIComponent(loteActivo.id)}` : "/lotes/nuevo"}>{loteActivo ? <><p>Lote activo</p><strong>{loteActivo.id}</strong><p>Día {loteActivo.dia} de {loteActivo.diasObjetivo}</p></> : <><strong>Crea tu primer lote</strong><p>Empieza el registro de tu granja</p></>}</Link></div>
     </aside>
     <div className="app-main">
