@@ -5,28 +5,30 @@ import { exigirUsuario } from "@/lib/auth";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { validarClaveNueva } from "@/lib/permisos";
+import { validarDatosUsuario } from "./validacion";
 
-const usuarioSchema = z.object({
-  nombre: z.string().trim().min(1),
-  correo: z.string().trim().email(),
-  rol: z.enum(["admin", "operario"]),
-  clave: z.string().refine((valor) => validarClaveNueva(valor) === null),
-});
 const rolSchema = z.enum(["admin", "operario"]);
 
 export async function crearUsuario(formulario: FormData) {
   const { user } = await exigirUsuario("admin");
-  const datos = usuarioSchema.safeParse({
+  const datos = {
     nombre: formulario.get("nombre"),
     correo: formulario.get("correo"),
     rol: formulario.get("rol"),
     clave: formulario.get("clave"),
-  });
-  if (!datos.success) redirect("/usuarios?error=datos_invalidos");
+  };
+  const errorValidacion = validarDatosUsuario(datos);
+  const nombre = typeof datos.nombre === "string" ? datos.nombre.trim() : "";
+  const correo = typeof datos.correo === "string" ? datos.correo.trim() : "";
+  const rol = typeof datos.rol === "string" ? datos.rol : "";
+  if (errorValidacion) {
+    const parametros = new URLSearchParams({ error: "campo", campo: errorValidacion.campo, mensaje: errorValidacion.mensaje, nombre, correo, rol });
+    redirect(`/usuarios?${parametros.toString()}`);
+  }
   const admin = crearClienteAdmin();
   const { data, error } = await admin.auth.admin.createUser({
-    email: datos.data.correo,
-    password: datos.data.clave,
+    email: correo,
+    password: datos.clave as string,
     email_confirm: true,
     app_metadata: { debe_cambiar_clave: true },
   });
@@ -34,9 +36,9 @@ export async function crearUsuario(formulario: FormData) {
   const supabase = await crearClienteServidor();
   const { error: errorPerfil } = await supabase.from("perfiles").insert({
     id: data.user.id,
-    nombre: datos.data.nombre,
-    correo: datos.data.correo,
-    rol: datos.data.rol,
+    nombre,
+    correo,
+    rol: rol as "admin" | "operario",
     created_by: user.id,
   });
   if (errorPerfil) {
@@ -50,6 +52,39 @@ export async function crearUsuario(formulario: FormData) {
     );
   }
   redirect("/usuarios");
+}
+
+const edicionSchema = z.object({
+  id: z.string().uuid(),
+  nombre: z.string().trim().min(1, "Escribe el nombre del usuario."),
+  correo: z.string().trim().email("Escribe un correo válido."),
+});
+
+export async function editarUsuario(formulario: FormData) {
+  const { user } = await exigirUsuario("admin");
+  const datos = edicionSchema.safeParse({
+    id: formulario.get("id"),
+    nombre: formulario.get("nombre"),
+    correo: formulario.get("correo"),
+  });
+  if (!datos.success) redirect("/usuarios?error=edicion_invalida");
+  const admin = crearClienteAdmin();
+  const supabase = await crearClienteServidor();
+  const { data: cuenta, error: errorLectura } = await admin.auth.admin.getUserById(datos.data.id);
+  if (errorLectura || !cuenta.user) redirect("/usuarios?error=leer_auth");
+  if (cuenta.user.email?.toLowerCase() !== datos.data.correo.toLowerCase()) {
+    const { error } = await admin.auth.admin.updateUserById(datos.data.id, { email: datos.data.correo, email_confirm: true });
+    if (error) redirect("/usuarios?error=actualizar_auth");
+  }
+  const { error } = await supabase.from("perfiles").update({ nombre: datos.data.nombre, correo: datos.data.correo }).eq("id", datos.data.id);
+  if (error) {
+    if (cuenta.user.email && cuenta.user.email.toLowerCase() !== datos.data.correo.toLowerCase()) {
+      const { error: errorReversion } = await admin.auth.admin.updateUserById(datos.data.id, { email: cuenta.user.email, email_confirm: true });
+      redirect(errorReversion ? "/usuarios?error=revertir_auth" : "/usuarios?error=actualizar_perfil");
+    }
+    redirect("/usuarios?error=actualizar_perfil");
+  }
+  redirect(`/usuarios?exito=editado${user.id === datos.data.id ? "&propio=1" : ""}`);
 }
 
 export async function actualizar(formulario: FormData) {
