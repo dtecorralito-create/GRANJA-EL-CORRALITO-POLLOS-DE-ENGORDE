@@ -6,7 +6,7 @@ import { exigirUsuario } from "@/lib/auth";
 import { acumularConsumoReferencia, calcularPlanAlimento, GRAMOS_POR_LIBRA_DALIM, type FilaCurvaDalim } from "@/lib/dalim-calculos";
 import { edadLote, hoyGranja } from "@/lib/lotes";
 
-const fmtPeso = (lb: number) => `${lb.toFixed(2)} lb · ${Math.round(lb * GRAMOS_POR_LIBRA_DALIM).toLocaleString("es-EC")} g`;
+const fmtPeso = (lb: number) => `${lb.toFixed(2)} lb · ${Math.round(lb * GRAMOS_POR_LIBRA_DALIM).toLocaleString("es-SV")} g`;
 
 export default async function ControlAlimentacion({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ objetivo?: string }> }) {
   const { id } = await params;
@@ -33,7 +33,7 @@ export default async function ControlAlimentacion({ params, searchParams }: { pa
   const existeCurva = curvaLote.length > 0;
   const saldoBodega = (bodega ?? []).reduce((suma, fila) => suma + Number(fila.saldo_lb ?? 0), 0);
   return <main className="contenido space-y-5">
-    <header className="space-y-2"><h1>Alimentación</h1><p>Día {edad} · {aves.toLocaleString("es-EC")} aves vivas</p></header>
+    <header className="space-y-2"><h1>Alimentación</h1><p>Día {edad} · {aves.toLocaleString("es-SV")} aves vivas</p></header>
     {!existeCurva && <div role="alert" className="tarjeta border-amber-400"><p>No hay curva de referencia cargada. La recomendación no está disponible para esta genética.</p>{perfil.rol === "admin" && <Link className="enlace-secundario" href="/referencia">Editar tabla de referencia</Link>}</div>}
     {existeCurva && <>
       <section className="grid gap-3 sm:grid-cols-2">

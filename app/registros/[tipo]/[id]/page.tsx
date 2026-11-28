@@ -68,4 +68,4 @@ function mostrar(key: string, value: unknown) {
   return String(value);
 }
 function fecha(value: unknown) { const [y, m, d] = String(value).slice(0, 10).split("-"); return `${d}/${m}/${y}`; }
-function fechaHora(value: unknown) { if (!value) return "No disponible"; return new Intl.DateTimeFormat("es-SV", { dateStyle: "short", timeStyle: "short", timeZone: "America/Guayaquil" }).format(new Date(String(value))); }
+function fechaHora(value: unknown) { if (!value) return "No disponible"; return new Intl.DateTimeFormat("es-SV", { dateStyle: "short", timeStyle: "short", timeZone: "America/El_Salvador" }).format(new Date(String(value))); }

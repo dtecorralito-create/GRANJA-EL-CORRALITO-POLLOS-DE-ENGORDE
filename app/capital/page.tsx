@@ -19,7 +19,7 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
   const retiros = movimientos.filter((m) => m.tipo === "Retiro Dueño").reduce((s, m) => s + m.monto, 0);
   const balance = calcularResumenNegocio(capital, utilidades, retiros);
   const q = await searchParams;
-  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/El_Salvador" }).format(new Date());
   return <main className="panel space-y-5"><header className="encabezado-pagina"><div><span className="estado-etiqueta">Administración</span><h1>Capital</h1><p>Registra movimientos y consulta el resumen del negocio.</p></div></header>
     {q.error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-red-800">{q.error === "datos" ? "Revisa el tipo, fecha, concepto y monto." : "No se pudo guardar el movimiento."}</p>}
     {q.repetido && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-900">Ya estaba registrado.</p>}

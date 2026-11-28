@@ -8,7 +8,7 @@ import { calcularMerma } from "@/lib/merma";
 import { GRAMOS_POR_LIBRA, totalVenta } from "@/lib/ventas";
 
 type Props = { action: (data: FormData) => void | Promise<void>; loteId: string; admin: boolean; fecha: string; idOperacion: string; precioInicial?: number; promedioPreventa: number | null };
-const moneda = (valor: number) => new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" }).format(valor);
+const moneda = (valor: number) => new Intl.NumberFormat("es-SV", { style: "currency", currency: "USD" }).format(valor);
 
 export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, precioInicial, promedioPreventa }: Props) {
   const [aves, setAves] = useState("1");

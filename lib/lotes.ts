@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const ZONA_HORARIA = "America/Guayaquil";
+export const ZONA_HORARIA = "America/El_Salvador";
 export const PARAMETROS_ETAPA = {
   preinicialHasta: 7,
   inicialHasta: 21,

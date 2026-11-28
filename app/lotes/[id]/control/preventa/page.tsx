@@ -6,7 +6,7 @@ import { Aviso, Boton, EstadoVacio, Tarjeta } from "@/components/ui";
 import { CapturaPreventa } from "@/components/preventa/CapturaPreventa";
 import { borrarPesaje } from "./actions";
 
-const formato = (valor: number) => new Intl.NumberFormat("es-EC", { maximumFractionDigits: 2 }).format(valor);
+const formato = (valor: number) => new Intl.NumberFormat("es-SV", { maximumFractionDigits: 2 }).format(valor);
 
 export default async function Preventa({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; mensaje?: string }> }) {
   const { id: segmento } = await params;

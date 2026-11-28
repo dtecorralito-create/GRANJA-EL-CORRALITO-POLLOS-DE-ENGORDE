@@ -7,7 +7,7 @@ import { FormularioBajas } from "@/components/bajas/FormularioBajas";
 import { Aviso, Semaforo, Tarjeta, EstadoVacio } from "@/components/ui";
 import { borrarBaja } from "./actions";
 
-const fecha = (iso: string) => new Intl.DateTimeFormat("es-EC", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(`${iso}T00:00:00Z`));
+const fecha = (iso: string) => new Intl.DateTimeFormat("es-SV", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(`${iso}T00:00:00Z`));
 
 export default async function Mortalidad({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; guardado?: string; id_operacion?: string }> }) {
   const id = decodeURIComponent((await params).id);
@@ -39,11 +39,11 @@ export default async function Mortalidad({ params, searchParams }: { params: Pro
     semanas.set(semana, (semanas.get(semana) ?? 0) + cantidad);
   }
   return <main className="panel panel-formulario">
-    <header className="cabecera-formulario tema-mortalidad"><h1>Mortalidad</h1><p>{id} · {vivas.toLocaleString("es-EC")} aves vivas</p></header>
+    <header className="cabecera-formulario tema-mortalidad"><h1>Mortalidad</h1><p>{id} · {vivas.toLocaleString("es-SV")} aves vivas</p></header>
     {query.error && <Aviso>{query.error}</Aviso>}
     {query.guardado && <Aviso tipo="exito">{query.guardado === "repetido" ? "Ya estaba registrado." : query.guardado === "borrada" ? "Baja eliminada." : "Bajas guardadas correctamente."}</Aviso>}
     <FormularioBajas idLote={id} hoy={hoyGranja()} vivas={vivas} idOperacion={query.id_operacion ?? randomUUID()} />
-    <Tarjeta><h2>Mortalidad acumulada</h2><p className="kpi-grande">{mortalidad.total.toLocaleString("es-EC")} aves · {mortalidad.porcentaje.toFixed(2)}%</p><Semaforo estado={estado} /><p>Verde: hasta {verde}% · Rojo: más de {rojo}%</p>
+    <Tarjeta><h2>Mortalidad acumulada</h2><p className="kpi-grande">{mortalidad.total.toLocaleString("es-SV")} aves · {mortalidad.porcentaje.toFixed(2)}%</p><Semaforo estado={estado} /><p>Verde: hasta {verde}% · Rojo: más de {rojo}%</p>
       <h3>Bajas por motivo</h3>{mortalidad.porMotivo.length ? mortalidad.porMotivo.map((x) => <p key={x.motivo}>{x.motivo} · {x.cantidad} aves</p>) : <p>Sin bajas registradas.</p>}
       <h3>Bajas por semana</h3>{[...semanas].sort(([a], [b]) => b.localeCompare(a)).map(([inicio, cantidad]) => <p key={inicio}>Desde {fecha(inicio)} · {cantidad} aves</p>)}
     </Tarjeta>

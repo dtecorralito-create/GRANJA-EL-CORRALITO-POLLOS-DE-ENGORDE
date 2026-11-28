@@ -7,7 +7,7 @@ import { hoyGranja } from "@/lib/lotes";
 import { retiroActivo } from "@/lib/sanidad";
 import { borrarTratamiento, guardarTratamiento } from "./actions";
 
-const fechaLegible = (fecha: string) => new Date(`${fecha}T00:00:00`).toLocaleDateString("es-EC");
+const fechaLegible = (fecha: string) => new Date(`${fecha}T00:00:00`).toLocaleDateString("es-SV");
 
 export default async function Tratamientos({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; mensaje?: string; id_operacion?: string }> }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
@@ -29,7 +29,7 @@ export default async function Tratamientos({ params, searchParams }: { params: P
     <Tarjeta><h1>Tratamientos del lote</h1><p>Registra vacunas, vitaminas, medicinas y otros eventos de sanidad.</p>
       {lote.estado === "Activo" ? <FormularioTratamiento action={guardarTratamiento} loteId={idLote} fecha={hoyGranja()} admin={admin} idOperacion={query.id_operacion ?? crypto.randomUUID()} /> : <Aviso>El lote está cerrado; no admite nuevos tratamientos.</Aviso>}
     </Tarjeta>
-    <Tarjeta><h2>Calendario · {new Date(`${totalMes}-01T00:00:00`).toLocaleDateString("es-EC", { month: "long", year: "numeric" })}</h2>
+    <Tarjeta><h2>Calendario · {new Date(`${totalMes}-01T00:00:00`).toLocaleDateString("es-SV", { month: "long", year: "numeric" })}</h2>
       <div className="grid grid-cols-7 gap-1 text-center text-sm" aria-label="Calendario de tratamientos">{["L", "M", "X", "J", "V", "S", "D"].map((dia) => <span key={dia} className="font-semibold">{dia}</span>)}{Array.from({ length: (new Date(`${totalMes}-01T00:00:00`).getDay() + 6) % 7 }, (_, i) => <span key={`v-${i}`} />)}{Array.from({ length: new Date(Number(totalMes.slice(0, 4)), Number(totalMes.slice(5, 7)), 0).getDate() }, (_, i) => { const dia = `${totalMes}-${String(i + 1).padStart(2, "0")}`; return <span key={dia} className={`rounded-md p-2 tabular-nums ${diasMarcados.has(dia) ? "bg-emerald-100 font-semibold text-emerald-900" : "bg-slate-50"}`} title={diasMarcados.has(dia) ? "Con tratamiento registrado" : undefined}>{i + 1}</span>; })}</div>
     </Tarjeta>
     <section className="space-y-3"><h2>Historial de tratamientos</h2>{registros?.length ? registros.map((registro) => <Tarjeta key={registro.id}>

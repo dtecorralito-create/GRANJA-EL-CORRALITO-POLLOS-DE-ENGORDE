@@ -22,7 +22,7 @@ export function FormularioTratamiento({ action, loteId, fecha, admin, idOperacio
     {admin && <CampoNumero etiqueta="Monto" unidad="USD" name="monto_usd" type="number" inputMode="decimal" min="0" step="0.01" />}
     <Campo etiqueta="N.º de factura"><input name="num_factura" maxLength={100} /></Campo>
     <Campo etiqueta="Observación"><input name="obs" maxLength={500} /></Campo>
-    <p className="campo-completo" aria-live="polite">Retiro hasta <strong className="tabular-nums">{new Date(`${fin}T00:00:00`).toLocaleDateString("es-EC")}</strong> (incluye ese día).</p>
+    <p className="campo-completo" aria-live="polite">Retiro hasta <strong className="tabular-nums">{new Date(`${fin}T00:00:00`).toLocaleDateString("es-SV")}</strong> (incluye ese día).</p>
     <Boton type="submit">Guardar tratamiento</Boton>
   </form>;
 }

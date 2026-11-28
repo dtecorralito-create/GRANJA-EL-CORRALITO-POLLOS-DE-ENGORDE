@@ -10,7 +10,7 @@ import { GraficaEgresos } from "@/components/egresos/GraficaEgresos";
 import { agruparEgresosPorCategoria } from "@/lib/dgasto-calculos";
 
 const categorias = ["Mano de obra", "Energía eléctrica", "Agua", "Gas / Calefacción", "Cama / Viruta", "Transporte", "Mantenimiento", "Otros"];
-const usd = (monto: number) => new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" }).format(monto);
+const usd = (monto: number) => new Intl.NumberFormat("es-SV", { style: "currency", currency: "USD" }).format(monto);
 
 export default async function Gastos({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; mensaje?: string; id_operacion?: string }> }) {
   const { supabase } = await exigirUsuario("admin");

@@ -7,7 +7,7 @@ type PuntoConsumo = { fecha: string; etiqueta: string; alimento: number; bajas: 
 
 const TooltipClaro = ({ active, payload, label }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string }) => {
   if (!active || !payload?.length) return null;
-  return <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm shadow-lg"><p className="font-medium">{label}</p>{payload.map((dato) => <p key={dato.name} style={{ color: dato.color }}>{dato.name}: <span className="tabular-nums">{dato.value.toLocaleString("es-EC", { maximumFractionDigits: 0 })}</span>{dato.name === "Alimento" ? " g" : dato.name === "Cobb" || dato.name === "Peso real" ? " g" : " aves"}</p>)}</div>;
+  return <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm shadow-lg"><p className="font-medium">{label}</p>{payload.map((dato) => <p key={dato.name} style={{ color: dato.color }}>{dato.name}: <span className="tabular-nums">{dato.value.toLocaleString("es-SV", { maximumFractionDigits: 0 })}</span>{dato.name === "Alimento" ? " g" : dato.name === "Cobb" || dato.name === "Peso real" ? " g" : " aves"}</p>)}</div>;
 };
 
 export function GraficaCrecimiento({ datos }: { datos: PuntoPeso[] }) {

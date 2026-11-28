@@ -11,7 +11,7 @@ export type MetadatosPdf = {
 
 export function crearPdfTabular(metadatos: MetadatosPdf, horizontal = true) {
   const pdf = new jsPDF({ orientation: horizontal ? "landscape" : "portrait", format: "a4", unit: "mm" });
-  const fecha = new Date().toLocaleString("es-SV", { timeZone: "America/Guayaquil" });
+  const fecha = new Date().toLocaleString("es-SV", { timeZone: "America/El_Salvador" });
   const encabezado = () => {
     pdf.setFillColor(22, 50, 66);
     pdf.rect(0, 0, pdf.internal.pageSize.getWidth(), 32, "F");

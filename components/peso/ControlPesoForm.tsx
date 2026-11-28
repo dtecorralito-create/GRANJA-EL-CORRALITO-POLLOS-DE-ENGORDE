@@ -32,8 +32,8 @@ type Props = {
   avesVivas: number;
 };
 
-const fmtFecha = (fecha: string) => new Date(`${fecha}T00:00:00`).toLocaleDateString("es-EC");
-const fmtPeso = (lb: number) => `${lb.toFixed(2)} lb (${Math.round(lb * 453.59237).toLocaleString("es-EC")} g)`;
+const fmtFecha = (fecha: string) => new Date(`${fecha}T00:00:00`).toLocaleDateString("es-SV");
+const fmtPeso = (lb: number) => `${lb.toFixed(2)} lb (${Math.round(lb * 453.59237).toLocaleString("es-SV")} g)`;
 
 export default function ControlPesoForm(props: Props) {
   const [fecha, setFecha] = useState(props.fechaHoy);

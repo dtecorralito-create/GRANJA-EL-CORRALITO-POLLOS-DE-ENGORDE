@@ -7,7 +7,7 @@ import { ExportarAuditoria } from "@/components/auditoria/ExportarAuditoria";
 type Parametros = { tab?: string; usuario?: string; tabla?: string; accion?: string; desde?: string; hasta?: string };
 
 const fechaHora = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString("es-EC", { timeZone: "America/Guayaquil", dateStyle: "short", timeStyle: "short" }) : "Nunca";
+  iso ? new Date(iso).toLocaleString("es-SV", { timeZone: "America/El_Salvador", dateStyle: "short", timeStyle: "short" }) : "Nunca";
 
 export default async function Auditoria({ searchParams }: { searchParams: Promise<Parametros> }) {
   const { perfil, supabase } = await exigirUsuario("admin");
@@ -29,8 +29,8 @@ export default async function Auditoria({ searchParams }: { searchParams: Promis
     if (q.usuario) consulta = consulta.eq("usuario", q.usuario);
     if (q.tabla) consulta = consulta.eq("tabla", q.tabla);
     if (q.accion) consulta = consulta.eq("accion", q.accion);
-    if (q.desde) consulta = consulta.gte("fecha", `${q.desde}T00:00:00-05:00`);
-    if (q.hasta) consulta = consulta.lte("fecha", `${q.hasta}T23:59:59-05:00`);
+    if (q.desde) consulta = consulta.gte("fecha", `${q.desde}T00:00:00-06:00`);
+    if (q.hasta) consulta = consulta.lte("fecha", `${q.hasta}T23:59:59-06:00`);
     const { data } = await consulta;
     movimientos = (data ?? []) as FilaAuditoria[];
   }
@@ -39,8 +39,8 @@ export default async function Auditoria({ searchParams }: { searchParams: Promis
   if (tab === "actividad") {
     let consulta = supabase.from("actividad").select("id,fecha,usuario,ruta").order("fecha", { ascending: false }).limit(300);
     if (q.usuario) consulta = consulta.eq("usuario", q.usuario);
-    if (q.desde) consulta = consulta.gte("fecha", `${q.desde}T00:00:00-05:00`);
-    if (q.hasta) consulta = consulta.lte("fecha", `${q.hasta}T23:59:59-05:00`);
+    if (q.desde) consulta = consulta.gte("fecha", `${q.desde}T00:00:00-06:00`);
+    if (q.hasta) consulta = consulta.lte("fecha", `${q.hasta}T23:59:59-06:00`);
     const { data } = await consulta;
     actividad = data ?? [];
   }

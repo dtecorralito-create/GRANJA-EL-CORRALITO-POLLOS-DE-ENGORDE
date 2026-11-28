@@ -29,7 +29,7 @@ export async function agregarPesaje(formData: FormData) {
   const outlier = resumen.nValidos >= 5 && resumen.promedio > 0 && Math.abs(peso - resumen.promedio) / resumen.promedio * 100 > Number(parametros.data?.valor ?? 30);
   const { error } = await supabase.from("pesaje_individual").insert({
     id_lote: idLote,
-    fecha_pesaje: new Date().toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" }),
+    fecha_pesaje: new Date().toLocaleDateString("en-CA", { timeZone: "America/El_Salvador" }),
     num_ave: siguiente,
     peso_vivo_lb: peso,
     es_outlier: outlier,
