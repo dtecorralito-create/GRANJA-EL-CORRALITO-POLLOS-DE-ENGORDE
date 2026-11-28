@@ -135,8 +135,15 @@ export async function actualizar(formulario: FormData) {
       app_metadata: { ...data.user.app_metadata, debe_cambiar_clave: true },
     });
     if (error) redirect("/usuarios?error=actualizar_auth");
+  } else if (accion === "eliminar") {
+    if (formulario.get("confirmar") !== "si") redirect("/usuarios?error=confirmar_eliminar");
+    // Borra la cuenta; el perfil se borra en cascada. Si el usuario ya registró datos, la base lo impide.
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) redirect("/usuarios?error=eliminar_con_datos");
+    redirect("/usuarios?exito=eliminado");
   } else {
     redirect("/usuarios?error=accion_invalida");
   }
-  redirect("/usuarios");
+  const exito: Record<string, string> = { rol: "rol", activar: "activado", desactivar: "desactivado", clave: "clave" };
+  redirect(`/usuarios?exito=${exito[accion] ?? "guardado"}`);
 }

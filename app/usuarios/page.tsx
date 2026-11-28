@@ -16,6 +16,19 @@ const MENSAJES_ERROR: Record<string, string> = {
   leer_auth: "No se pudo leer la cuenta del usuario.",
   accion_invalida: "Acción no reconocida.",
   edicion_invalida: "Revisa el nombre y el correo.",
+  clave_invalida: "La clave temporal debe tener al menos 8 caracteres, con letras y números.",
+  rol_invalido: "Selecciona un rol válido.",
+  confirmar_eliminar: "Marca la casilla de confirmación para eliminar al usuario.",
+  eliminar_con_datos: "No se puede eliminar: este usuario ya registró información (lotes, ingresos o capital). Desactívalo para que no pueda entrar.",
+};
+
+const MENSAJES_EXITO: Record<string, string> = {
+  editado: "Nombre y correo actualizados correctamente.",
+  rol: "Rol actualizado.",
+  activado: "Usuario activado: ya puede entrar.",
+  desactivado: "Usuario desactivado: ya no puede entrar.",
+  clave: "Clave temporal asignada. Al entrar, la app le pedirá crear su contraseña.",
+  eliminado: "Usuario eliminado.",
 };
 
 type ParametrosUsuarios = {
@@ -29,7 +42,7 @@ type ParametrosUsuarios = {
 };
 
 export default async function Usuarios({ searchParams }: { searchParams: Promise<ParametrosUsuarios> }) {
-  await exigirUsuario("admin");
+  const { user: usuarioActual } = await exigirUsuario("admin");
   const supabase = await crearClienteServidor();
   const { data: perfiles } = await supabase.from("perfiles").select("id,nombre,correo,rol,activo").order("nombre");
   const q = await searchParams;
@@ -37,7 +50,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
   return <main className="panel">
     <header className="encabezado-pagina"><div><span className="estado-etiqueta">Administración</span><h1>Usuarios</h1><p>Gestiona los accesos y permisos del equipo.</p></div></header>
     {q.error && q.error !== "campo" && <Aviso>{MENSAJES_ERROR[q.error] ?? "No se pudo completar la acción."}</Aviso>}
-    {q.exito && <Aviso tipo="exito">Nombre y correo actualizados correctamente.</Aviso>}
+    {q.exito && <Aviso tipo="exito">{MENSAJES_EXITO[q.exito] ?? "Cambios guardados."}</Aviso>}
     <div className="rejilla-tarjetas">
       <Tarjeta><h2>Agregar usuario</h2><CrearUsuarioForm valores={{ nombre: q.nombre ?? "", correo: q.correo ?? "", rol: q.rol ?? "operario" }} errorCampo={q.error === "campo" && q.campo && q.mensaje ? { campo: q.campo, mensaje: q.mensaje } : undefined} /></Tarjeta>
       {(perfiles ?? []).map((perfil) => <Tarjeta key={perfil.id}>
@@ -49,13 +62,31 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
           <Campo etiqueta="Correo"><input name="correo" type="email" defaultValue={perfil.correo} required /></Campo>
           <Boton variante="secundario" type="submit">Guardar cambios</Boton>
         </form></details>
-        <form action={actualizar}>
-          <input type="hidden" name="id" value={perfil.id} />
-          <Campo etiqueta="Acción"><select name="accion"><option value="rol">Cambiar rol</option><option value={perfil.activo ? "desactivar" : "activar"}>{perfil.activo ? "Desactivar" : "Reactivar"}</option><option value="clave">Restablecer clave</option></select></Campo>
-          <Campo etiqueta="Rol nuevo"><select name="rol" defaultValue={perfil.rol}><option value="operario">Operario</option><option value="admin">Administrador</option></select></Campo>
-          <Campo etiqueta="Nueva clave temporal"><input name="clave" type="text" autoComplete="off" spellCheck={false} data-lpignore="true" minLength={8} /></Campo>
-          <Boton variante="secundario" type="submit">Aplicar cambios</Boton>
-        </form>
+        {/* Cada acción tiene su propio formulario y botón, para que no se mezclen. */}
+        {perfil.id === usuarioActual.id && <p className="mt-3 border-t border-gray-200 pt-3 text-sm text-gray-700">Es tu cuenta: puedes editar tu nombre. <a href="/cambiar-clave" className="font-semibold">Cambiar mi contraseña</a></p>}
+        {perfil.id !== usuarioActual.id && <form action={actualizar} className="mt-3 space-y-2 border-t border-gray-200 pt-3">
+          <input type="hidden" name="id" value={perfil.id} /><input type="hidden" name="accion" value="clave" />
+          <Campo etiqueta="Asignar clave temporal" ayuda="Mínimo 8 caracteres, con letras y números. Se ve mientras la escribes."><input name="clave" type="text" autoComplete="off" spellCheck={false} data-lpignore="true" minLength={8} required /></Campo>
+          <Boton variante="secundario" type="submit">Asignar clave temporal</Boton>
+        </form>}
+        {perfil.id !== usuarioActual.id && <>
+          <form action={actualizar} className="mt-3 space-y-2 border-t border-gray-200 pt-3">
+            <input type="hidden" name="id" value={perfil.id} /><input type="hidden" name="accion" value="rol" />
+            <Campo etiqueta="Rol"><select name="rol" defaultValue={perfil.rol}><option value="operario">Operario</option><option value="admin">Administrador</option></select></Campo>
+            <Boton variante="secundario" type="submit">Guardar rol</Boton>
+          </form>
+          <form action={actualizar} className="mt-3 border-t border-gray-200 pt-3">
+            <input type="hidden" name="id" value={perfil.id} /><input type="hidden" name="accion" value={perfil.activo ? "desactivar" : "activar"} />
+            <Boton variante="secundario" type="submit">{perfil.activo ? "Desactivar usuario (no podrá entrar)" : "Activar usuario"}</Boton>
+          </form>
+          <details className="mt-3 border-t border-gray-200 pt-3"><summary className="cursor-pointer font-semibold text-red-700">Eliminar usuario</summary>
+            <form action={actualizar} className="mt-2 space-y-2">
+              <input type="hidden" name="id" value={perfil.id} /><input type="hidden" name="accion" value="eliminar" />
+              <label className="flex items-start gap-2 text-sm text-gray-800"><input type="checkbox" name="confirmar" value="si" required className="mt-1" />Confirmo que quiero eliminar a {perfil.nombre}. No se puede deshacer.</label>
+              <button type="submit" className="min-h-11 w-full rounded-full bg-red-600 px-4 font-semibold text-white">Eliminar definitivamente</button>
+            </form>
+          </details>
+        </>}
       </Tarjeta>)}
     </div>
   </main>;
