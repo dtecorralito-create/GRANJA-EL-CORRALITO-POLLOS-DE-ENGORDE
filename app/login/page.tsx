@@ -1,4 +1,5 @@
-import { redirect } from "next/navigation";
+import Link from "next/link";
+import { salir } from "@/app/cuenta-inactiva/actions";
 import { iniciarSesion } from "./actions";
 import LoginForm from "@/components/login/LoginForm";
 import { obtenerPerfil } from "@/lib/auth";
@@ -24,9 +25,9 @@ function IlustracionGranja() {
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; vencida?: string }> }) {
   const q = await searchParams;
-  // Si ya hay sesión activa, el login no se muestra: se va al Inicio.
+  // Si ya hay sesión abierta, se muestra con qué cuenta y se permite cerrarla para entrar con otra.
   const { perfil } = await obtenerPerfil();
-  if (perfil?.activo) redirect("/");
+  const sesionAbierta = perfil?.activo ? perfil : null;
   return (
     <main className="login-fondo">
       <div className="login-destellos" aria-hidden="true" />
@@ -39,7 +40,17 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <h2>INICIAR SESIÓN</h2>
           {q.error && <p className="login-error" role="alert">Correo o contraseña incorrectos. Revisa tus datos e inténtalo de nuevo.</p>}
           {q.vencida && <p className="login-exito" role="alert">Tu sesión venció. Ingresa de nuevo.</p>}
-          <LoginForm action={iniciarSesion} />
+          {sesionAbierta ? (
+            <div className="space-y-4 text-center">
+              <p className="text-base text-gray-800">Ya tienes una sesión abierta como <strong>{sesionAbierta.nombre}</strong><br /><span className="text-sm text-gray-600">{sesionAbierta.correo}</span></p>
+              <Link href="/" className="login-ingresar flex min-h-12 items-center justify-center rounded-full bg-emerald-600 font-semibold text-white no-underline">Continuar como {sesionAbierta.nombre}</Link>
+              <form action={salir}>
+                <button type="submit" className="min-h-12 w-full rounded-full border border-gray-300 bg-white font-semibold text-gray-900">Cerrar sesión y entrar con otra cuenta</button>
+              </form>
+            </div>
+          ) : (
+            <LoginForm action={iniciarSesion} />
+          )}
         </div>
       </section>
       <style>{`
