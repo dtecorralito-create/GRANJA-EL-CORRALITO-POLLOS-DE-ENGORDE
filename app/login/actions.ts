@@ -6,7 +6,7 @@ import { puedeAcceder } from "@/lib/permisos";
 export async function iniciarSesion(form: FormData) {
   const s = await crearClienteServidor();
   const { data, error } = await s.auth.signInWithPassword({
-    email: String(form.get("correo")),
+    email: String(form.get("correo") ?? "").trim().toLowerCase(),
     password: String(form.get("clave")),
   });
   if (error || !data.user) redirect("/login?error=1");
