@@ -33,7 +33,6 @@ export default async function Gastos({ params, searchParams }: { params: Promise
     ...(sanidad ?? []).map((fila) => ({ categoria: "Sanidad", monto: Number(fila.monto_usd ?? 0) })),
   ]);
   return <main className="panel space-y-4">
-    <p><Link href={`/lotes/${encodeURIComponent(id)}/ventas`}>← Volver a ventas</Link></p>
     {query.error && <Aviso>{query.error}</Aviso>}{query.mensaje && <Aviso tipo="exito">{query.mensaje}</Aviso>}
     <Tarjeta><h1>Gastos del lote</h1><p className="text-sm text-slate-600">El alimento se registra en Bodega y la sanidad en Control › Tratamientos.</p><Link href="/gastos" className="boton boton-secundario my-3 inline-flex">Ir a gastos compartidos</Link>
       <FormularioGasto action={guardarGasto} loteId={loteId} fecha={hoyGranja()} categorias={categorias} idOperacion={query.id_operacion ?? crypto.randomUUID()} />

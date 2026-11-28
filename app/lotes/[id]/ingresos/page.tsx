@@ -21,7 +21,6 @@ export default async function Ingresos({ params, searchParams }: { params: Promi
   const total = filas.reduce((suma, fila) => suma + Number(fila.total), 0);
   const porCobrar = filas.filter((fila) => !fila.pagado).reduce((suma, fila) => suma + Number(fila.total), 0);
   return <main className="panel space-y-4">
-    <p><Link href={`/lotes/${encodeURIComponent(id)}/ventas`}>← Volver a ventas</Link></p>
     {query.error && <Aviso>{query.error}</Aviso>}{query.mensaje && <Aviso tipo="exito">{query.mensaje}</Aviso>}
     <Tarjeta><h1>Ingresos extra del lote</h1><p className="text-sm text-slate-600">Las ventas de pollo se registran en Ventas. Aquí puedes anotar menudencia, gallinaza y otros.</p>
       <FormularioIngreso action={guardarIngreso} loteId={loteId} fecha={hoyGranja()} idOperacion={query.id_operacion ?? crypto.randomUUID()} />
