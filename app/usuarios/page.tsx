@@ -53,7 +53,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
           <input type="hidden" name="id" value={perfil.id} />
           <Campo etiqueta="Acción"><select name="accion"><option value="rol">Cambiar rol</option><option value={perfil.activo ? "desactivar" : "activar"}>{perfil.activo ? "Desactivar" : "Reactivar"}</option><option value="clave">Restablecer clave</option></select></Campo>
           <Campo etiqueta="Rol nuevo"><select name="rol" defaultValue={perfil.rol}><option value="operario">Operario</option><option value="admin">Administrador</option></select></Campo>
-          <Campo etiqueta="Nueva clave temporal"><input name="clave" type="password" minLength={8} /></Campo>
+          <Campo etiqueta="Nueva clave temporal"><input name="clave" type="text" autoComplete="off" spellCheck={false} data-lpignore="true" minLength={8} /></Campo>
           <Boton variante="secundario" type="submit">Aplicar cambios</Boton>
         </form>
       </Tarjeta>)}

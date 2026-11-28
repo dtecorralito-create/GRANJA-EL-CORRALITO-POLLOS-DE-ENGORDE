@@ -18,7 +18,7 @@ export function CrearUsuarioForm({ valores, errorCampo }: {
     <Chips etiqueta="Rol" name="rol" opciones={["operario", "admin"]} valor={valores.rol || "operario"} />
     {mensaje("rol") && <p className="texto-error" role="alert">{mensaje("rol")}</p>}
     <Campo etiqueta="Contraseña temporal" ayuda="Mínimo 8 caracteres, con letras y números. La persona deberá cambiarla al entrar por primera vez." error={mensaje("clave")}>
-      <input name="clave" type="password" minLength={8} required value={clave} onChange={(e) => setClave(e.target.value)} aria-invalid={Boolean(errorClave || mensaje("clave"))} />
+      <input name="clave" type="text" autoComplete="off" spellCheck={false} data-lpignore="true" minLength={8} required value={clave} onChange={(e) => setClave(e.target.value)} aria-invalid={Boolean(errorClave || mensaje("clave"))} />
       {clave && <small className={errorClave ? "texto-error" : "texto-exito"} aria-live="polite">{errorClave ?? "Contraseña válida"}</small>}
     </Campo>
     <Boton type="submit">Crear usuario</Boton>
