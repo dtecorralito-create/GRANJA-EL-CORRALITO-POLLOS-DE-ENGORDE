@@ -3,23 +3,19 @@ import { exigirUsuario } from "@/lib/auth";
 import { enviarAviso } from "./actions";
 import { ActivarAvisos } from "@/components/avisos/ActivarAvisos";
 
-const fechaHora = (iso: string) => new Date(iso).toLocaleString("es-SV", { timeZone: "America/El_Salvador", dateStyle: "short", timeStyle: "short" });
 
 export default async function Notificaciones({ searchParams }: { searchParams: Promise<{ error?: string; enviados?: string; fallidos?: string }> }) {
   const { perfil, supabase } = await exigirUsuario("admin");
   if (!perfil.es_super) notFound();
   const q = await searchParams;
 
-  const [{ data: usuarios }, { data: lotes }, { data: telefonos }, { data: historial }] = await Promise.all([
+  const [{ data: usuarios }, { data: lotes }, { data: telefonos }] = await Promise.all([
     supabase.from("perfiles").select("id,nombre,rol").eq("activo", true).eq("eliminado", false).order("nombre"),
     supabase.from("v_lotes").select("id_lote").eq("estado", "Activo").order("fecha_ingreso", { ascending: false }),
     supabase.from("push_suscripciones").select("usuario"),
-    supabase.from("avisos_enviados").select("id,fecha,titulo,mensaje,destino,enviados,fallidos").order("fecha", { ascending: false }).limit(30),
   ]);
   const telefonosPorUsuario = new Map<string, number>();
   for (const t of telefonos ?? []) telefonosPorUsuario.set(t.usuario, (telefonosPorUsuario.get(t.usuario) ?? 0) + 1);
-  const nombre = new Map((usuarios ?? []).map((u) => [u.id, u.nombre]));
-  const textoDestino = (d: string) => (d === "todos" ? "Todos" : d === "operario" ? "Operarios" : d === "admin" ? "Administradores" : nombre.get(d) ?? "Un usuario");
   const campo = "min-h-12 w-full rounded-xl border border-gray-300 bg-white px-3 text-base";
 
   return (
@@ -57,16 +53,6 @@ export default async function Notificaciones({ searchParams }: { searchParams: P
 
       <ActivarAvisos />
 
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold text-gray-900">Avisos enviados</h2>
-        {(historial ?? []).length ? (historial ?? []).map((a) => (
-          <article key={a.id} className="tarjeta p-3">
-            <p className="font-semibold text-gray-900">{a.titulo}</p>
-            <p className="text-gray-800">{a.mensaje}</p>
-            <p className="mt-1 text-sm text-gray-600 tabular-nums">{fechaHora(a.fecha)} · Para: {textoDestino(a.destino)} · {a.enviados} entregado(s){a.fallidos ? ` · ${a.fallidos} fallido(s)` : ""}</p>
-          </article>
-        )) : <p className="tarjeta p-4 text-gray-700">Todavía no has enviado avisos.</p>}
-      </section>
     </main>
   );
 }

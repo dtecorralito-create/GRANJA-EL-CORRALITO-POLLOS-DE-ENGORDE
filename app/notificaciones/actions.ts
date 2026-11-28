@@ -37,13 +37,5 @@ export async function enviarAviso(formulario: FormData) {
   if (vencidas.length) await supabase.from("push_suscripciones").delete().in("id", vencidas.map((s) => s.id));
   const enviados = resultados.filter((r) => r.status === "fulfilled").length;
 
-  await supabase.from("avisos_enviados").insert({
-    titulo: validacion.datos.titulo,
-    mensaje: validacion.datos.mensaje,
-    destino,
-    enlace: validacion.datos.enlace,
-    enviados,
-    fallidos: destinatarios.length - enviados,
-  });
   redirect(`/notificaciones?enviados=${enviados}&fallidos=${destinatarios.length - enviados}`);
 }
