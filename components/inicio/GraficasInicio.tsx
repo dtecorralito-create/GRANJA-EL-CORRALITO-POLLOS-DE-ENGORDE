@@ -1,13 +1,20 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useMemo, useState } from "react";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-type Props = { economicos?: { id_lote: string; ingresos: number; gastos: number }[]; productivos: { id_lote: string; mortalidad: number; peso: number; curva: number }[] };
+type Fila = { etiqueta: string; ingresos: number };
+type Props = { economicos?: { id_lote: string; ingresos: number; gastos: number }[]; semanales?: Fila[] };
 
-export default function GraficasInicio({ economicos, productivos }: Props) {
-  return <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-    {economicos && <section className="tarjeta min-w-0"><h2>Ingresos y gastos por lote</h2><div className="h-64 w-full"><ResponsiveContainer><BarChart data={economicos}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="id_lote" hide /><YAxis /><Tooltip /><Bar dataKey="ingresos" name="Ingresos" fill="#16845b" radius={[4, 4, 0, 0]} /><Bar dataKey="gastos" name="Gastos" fill="#d18a27" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>{economicos.map(x => <p key={x.id_lote} className="truncate text-sm">{x.id_lote}: <span className="tabular-nums">${x.ingresos.toFixed(2)} / ${x.gastos.toFixed(2)}</span></p>)}</section>}
-    <section className="tarjeta min-w-0"><h2>Mortalidad acumulada por lote (%)</h2><div className="h-64 w-full"><ResponsiveContainer><BarChart data={productivos}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="id_lote" hide /><YAxis /><Tooltip /><Bar dataKey="mortalidad" name="Mortalidad %" fill="#c45b53" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>{productivos.map(x => <p key={x.id_lote} className="truncate text-sm">{x.id_lote}: <span className="tabular-nums">{x.mortalidad.toFixed(2)}%</span></p>)}</section>
-    <section className="tarjeta min-w-0 lg:col-span-2"><h2>Peso actual frente a referencia por lote (lb)</h2><div className="h-64 w-full"><ResponsiveContainer><LineChart data={productivos}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="id_lote" hide /><YAxis /><Tooltip /><Line dataKey="peso" name="Peso actual" stroke="#245b86" strokeWidth={2} /><Line dataKey="curva" name="Curva de referencia" stroke="#94a3b8" strokeDasharray="5 4" /></LineChart></ResponsiveContainer></div>{productivos.map(x => <p key={x.id_lote} className="truncate text-sm">{x.id_lote}: <span className="tabular-nums">{x.peso.toFixed(2)} lb / {x.curva ? `${x.curva.toFixed(2)} lb` : "sin referencia"}</span></p>)}</section>
-  </div>;
+const usd = (valor: number) => `$${valor.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+export default function GraficasInicio({ economicos = [], semanales = [] }: Props) {
+  const [vista, setVista] = useState<"semana" | "lote">("semana");
+  const datos = useMemo(() => vista === "semana" ? semanales : economicos.map((fila) => ({ etiqueta: fila.id_lote, ingresos: fila.ingresos })), [economicos, semanales, vista]);
+  const maximo = Math.max(...datos.map((fila) => fila.ingresos), 0);
+
+  return <section aria-labelledby="titulo-resumen" className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div><h2 id="titulo-resumen" className="text-lg font-semibold text-gray-900">Resumen</h2><p className="text-sm text-gray-600">Ingresos autorizados</p></div><div className="inline-flex rounded-full bg-gray-100 p-1" aria-label="Agrupar ingresos"><button type="button" aria-pressed={vista === "semana"} onClick={() => setVista("semana")} className={`min-h-9 rounded-full px-3 text-sm font-medium ${vista === "semana" ? "bg-white text-emerald-700 shadow-sm" : "text-gray-600"}`}>Por semana</button><button type="button" aria-pressed={vista === "lote"} onClick={() => setVista("lote")} className={`min-h-9 rounded-full px-3 text-sm font-medium ${vista === "lote" ? "bg-white text-emerald-700 shadow-sm" : "text-gray-600"}`}>Por lote</button></div></div>
+    {datos.length ? <div className="h-64 w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={datos} margin={{ top: 8, right: 8, left: -15, bottom: 0 }}><defs><linearGradient id="ingresos-verde" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#059669" stopOpacity={0.9} /><stop offset="100%" stopColor="#059669" stopOpacity={0.15} /></linearGradient></defs><CartesianGrid stroke="#e5e7eb" vertical={false} /><XAxis dataKey="etiqueta" axisLine={false} tickLine={false} tick={{ fill: "#4b5563", fontSize: 12 }} /><YAxis axisLine={false} tickLine={false} tick={{ fill: "#4b5563", fontSize: 12 }} tickFormatter={(valor: number) => `$${valor}`} width={58} /><Tooltip cursor={{ fill: "#ecfdf5" }} contentStyle={{ border: "1px solid #e5e7eb", borderRadius: 14, boxShadow: "0 8px 24px rgba(17,24,39,.08)" }} formatter={(valor) => [usd(Number(valor)), "Ingresos"]} labelStyle={{ color: "#111827", fontWeight: 600 }} /><Bar dataKey="ingresos" radius={[7, 7, 0, 0]} maxBarSize={48}>{datos.map((fila, indice) => <Cell key={`${fila.etiqueta}-${indice}`} fill={fila.ingresos === maximo ? "#059669" : "url(#ingresos-verde)"} />)}</Bar></BarChart></ResponsiveContainer></div> : <div className="grid h-64 place-items-center text-sm text-gray-600">Aún no hay ingresos autorizados para mostrar.</div>}
+  </section>;
 }
