@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { exigirUsuario } from "@/lib/auth";
 import { cambiosDeFila, nombreTabla, TABLAS_AUDITADAS, type FilaAuditoria } from "@/lib/auditoria";
 import { ExportarAuditoria } from "@/components/auditoria/ExportarAuditoria";
+import { nombrePantalla } from "@/lib/pantallas";
 
-type Parametros = { tab?: string; usuario?: string; tabla?: string; accion?: string; desde?: string; hasta?: string };
+type Parametros = { tab?: string; usuario?: string; rol?: string; tabla?: string; accion?: string; desde?: string; hasta?: string };
 
 const fechaHora = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("es-SV", { timeZone: "America/El_Salvador", dateStyle: "short", timeStyle: "short" }) : "Nunca";
@@ -37,8 +38,12 @@ export default async function Auditoria({ searchParams }: { searchParams: Promis
 
   let actividad: { id: number; fecha: string; usuario: string; ruta: string }[] = [];
   if (tab === "actividad") {
-    let consulta = supabase.from("actividad").select("id,fecha,usuario,ruta").order("fecha", { ascending: false }).limit(300);
+    let consulta = supabase.from("actividad").select("id,fecha,usuario,ruta").order("fecha", { ascending: false }).limit(1000);
     if (q.usuario) consulta = consulta.eq("usuario", q.usuario);
+    else if (q.rol === "admin" || q.rol === "operario") {
+      const ids = listaUsuarios.filter((u) => u.rol === q.rol).map((u) => u.id);
+      consulta = consulta.in("usuario", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+    }
     if (q.desde) consulta = consulta.gte("fecha", `${q.desde}T00:00:00-06:00`);
     if (q.hasta) consulta = consulta.lte("fecha", `${q.hasta}T23:59:59-06:00`);
     const { data } = await consulta;
@@ -118,16 +123,29 @@ export default async function Auditoria({ searchParams }: { searchParams: Promis
       </>}
 
       {tab === "actividad" && <>
-        <form className="grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-4">
+        <form className="grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-3 lg:grid-cols-6">
           <input type="hidden" name="tab" value="actividad" />
+          <label className="grid gap-1 text-sm font-medium text-gray-800">Rol
+            <select name="rol" defaultValue={q.rol ?? ""} className="min-h-11 rounded-xl border border-gray-300 bg-white px-3"><option value="">Todos</option><option value="admin">Administradores</option><option value="operario">Operarios</option></select>
+          </label>
           {filtroUsuario}{filtroFechas}
           <button type="submit" className="min-h-11 self-end rounded-full bg-emerald-600 px-5 font-semibold text-white">Filtrar</button>
         </form>
+        {actividad.length > 0 && <section className="grid gap-3 sm:grid-cols-2">{[...new Set(actividad.map((a) => a.usuario))].map((uid) => {
+          const suyas = actividad.filter((a) => a.usuario === uid);
+          const pantallas = [...new Set(suyas.map((a) => nombrePantalla(a.ruta)))];
+          return <article key={uid} className="rounded-2xl border border-gray-200 bg-white p-4">
+            <p className="font-semibold text-gray-900">{nombrePorId.get(uid) ?? "Usuario"}</p>
+            <p className="text-sm text-gray-700 tabular-nums">{suyas.length} vista(s) · {pantallas.length} pantalla(s) distinta(s) · última: {fechaHora(suyas[0].fecha)}</p>
+            <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-gray-800">{pantallas.slice(0, 12).map((p) => <li key={p}>{p}</li>)}</ul>
+            {pantallas.length > 12 && <p className="mt-1 text-xs text-gray-600">y {pantallas.length - 12} más…</p>}
+          </article>;
+        })}</section>}
         <section className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
-          <table className="w-full min-w-[520px] text-left text-sm">
-            <thead className="bg-gray-50 text-gray-700"><tr><th className="p-3">Fecha y hora</th><th className="p-3">Usuario</th><th className="p-3">Pantalla</th></tr></thead>
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead className="bg-gray-50 text-gray-700"><tr><th className="p-3">Fecha y hora</th><th className="p-3">Usuario</th><th className="p-3">Pantalla consultada</th></tr></thead>
             <tbody>{actividad.length ? actividad.map((a) => (
-              <tr key={a.id} className="border-t border-gray-100"><td className="p-3 tabular-nums text-gray-800">{fechaHora(a.fecha)}</td><td className="p-3 text-gray-900">{nombrePorId.get(a.usuario) ?? a.usuario}</td><td className="p-3 text-gray-800">{a.ruta}</td></tr>
+              <tr key={a.id} className="border-t border-gray-100"><td className="p-3 tabular-nums text-gray-800">{fechaHora(a.fecha)}</td><td className="p-3 text-gray-900">{nombrePorId.get(a.usuario) ?? a.usuario}</td><td className="p-3 text-gray-900">{nombrePantalla(a.ruta)}</td></tr>
             )) : <tr><td colSpan={3} className="p-4 text-gray-700">Sin actividad para estos filtros.</td></tr>}</tbody>
           </table>
         </section>
