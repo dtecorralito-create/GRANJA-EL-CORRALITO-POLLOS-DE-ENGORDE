@@ -44,6 +44,22 @@ export default async function Registros({ searchParams }: { searchParams: Promis
     const { data } = await db.from(config[0]).select(config[2]).eq(config[1], registro.id).maybeSingle();
     return { registro, datos: (data ?? {}) as Record<string, unknown> };
   }));
+  // Monto del alimento (solo admin): una Entrega vale libras × costo por libra; un Diario, lo que salió de bodega con él.
+  const idsDiario = registros.filter((x) => x.tipo === "Diario").map((x) => `Entrega desde registro diario ${x.id}`);
+  const { data: entregasDiario } = admin && idsDiario.length
+    ? await db.from("entregas_alimento").select("obs,cantidad_lb,costo_lb").in("obs", idsDiario)
+    : { data: [] };
+  const costoDiario = new Map<string, number>();
+  for (const e of (entregasDiario ?? []) as { obs: string; cantidad_lb: number; costo_lb: number | null }[]) {
+    const id = e.obs.replace("Entrega desde registro diario ", "");
+    costoDiario.set(id, (costoDiario.get(id) ?? 0) + Number(e.cantidad_lb) * Number(e.costo_lb ?? 0));
+  }
+  const montoMostrado = new Map<string, number>();
+  for (const { registro, datos } of detalles) {
+    if (registro.monto_usd != null) continue;
+    if (registro.tipo === "Entrega" && datos.costo_lb != null) montoMostrado.set(`${registro.tipo}-${registro.id}`, Number(datos.cantidad_lb ?? 0) * Number(datos.costo_lb));
+    if (registro.tipo === "Diario" && costoDiario.has(registro.id)) montoMostrado.set(`${registro.tipo}-${registro.id}`, costoDiario.get(registro.id)!);
+  }
   const exportables: RegistroExportable[] = detalles.map(({ registro, datos }) => {
     const lote = listaLotes.find((l) => l.id_lote === registro.id_lote);
     const campos: Record<string, string | number | null> = {};
@@ -69,7 +85,7 @@ export default async function Registros({ searchParams }: { searchParams: Promis
     <ExportarRegistros registros={exportables} admin={admin} filtro={`Lote: ${filtros.lote || "todos"}; tipo: ${filtros.tipo || "todos"}; desde: ${filtros.desde || "sin límite"}; hasta: ${filtros.hasta || "sin límite"}`} />
     {error ? <p role="alert" className="text-sm text-destructive">No se pudo cargar el historial. {error.message}</p> : null}
     {registros.length ? <>
-      <ListaRegistros admin={admin} filas={registros.map((r) => ({ clave: `${r.tipo}-${r.id}`, tipo: r.tipo, slug: slugs[r.tipo] ?? "", id: r.id, fecha: fecha(r.fecha), lote: r.id_lote ? nombres.get(r.id_lote) ?? r.id_lote : "Bodega", resumen: r.resumen, monto: admin && r.monto_usd != null ? dinero(r.monto_usd) : null, href: `/registros/${slugs[r.tipo] ?? ""}/${encodeURIComponent(r.id)}` }))} />
+      <ListaRegistros admin={admin} filas={registros.map((r) => ({ clave: `${r.tipo}-${r.id}`, tipo: r.tipo, slug: slugs[r.tipo] ?? "", id: r.id, fecha: fecha(r.fecha), lote: r.id_lote ? nombres.get(r.id_lote) ?? r.id_lote : "Bodega", resumen: r.resumen, monto: !admin ? null : r.monto_usd != null ? dinero(r.monto_usd) : montoMostrado.has(`${r.tipo}-${r.id}`) ? dinero(montoMostrado.get(`${r.tipo}-${r.id}`)) : null, href: `/registros/${slugs[r.tipo] ?? ""}/${encodeURIComponent(r.id)}` }))} />
     </> : <section className="tarjeta p-8 text-center"><h2 className="font-semibold">No hay registros con esos filtros</h2><p className="mt-1 text-sm text-muted-foreground">Prueba con otro lote, tipo o rango de fechas.</p></section>}
   </main>;
 }
