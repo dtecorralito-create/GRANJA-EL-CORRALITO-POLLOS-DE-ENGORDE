@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja } from "@/lib/lotes";
@@ -52,8 +53,10 @@ export async function guardarDiario(_estado: EstadoDiario, form: FormData): Prom
   if (form.get("mezcla") === "on") {
     const tipo2 = String(form.get("tipo_mezcla") ?? "").trim();
     const cantidad2 = Number(form.get("consumo_mezcla") ?? 0);
-    const idMezcla = String(form.get("id_mezcla") ?? "");
-    if (!tipo2 || tipo2 === tipo || !Number.isFinite(cantidad2) || cantidad2 <= 0 || !/^[0-9a-f-]{36}$/i.test(idMezcla)) {
+    // Id del segundo alimento derivado del registro principal: nunca vacío y sin duplicar al reintentar.
+    const h = createHash("sha256").update(`${idOperacion}:mezcla`).digest("hex");
+    const idMezcla = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+    if (!tipo2 || tipo2 === tipo || !Number.isFinite(cantidad2) || cantidad2 <= 0) {
       return { error: `Se guardó ${tipo || "el primer alimento"}, pero revisa el segundo alimento de la mezcla (tipo distinto y cantidad mayor que cero).` };
     }
     const { error: errorMezcla } = await supabase.rpc("registrar_diario", {
