@@ -45,8 +45,36 @@ export async function guardarDiario(_estado: EstadoDiario, form: FormData): Prom
     p_obs: obs || null,
     p_id_operacion: idOperacion,
   });
-  if (!error && data?.repetido) return { exito: "Ya estaba registrado." };
   if (error) return { error: error.message.includes("GRANJA:") ? error.message.slice(error.message.indexOf("GRANJA:")) : "No se pudo guardar el registro. Inténtalo de nuevo." };
+
+  // Mezcla: el segundo alimento del día se guarda como otro registro de la misma fecha
+  // (el análisis del día suma ambos). Si se entrega de bodega, sale de su propio saldo.
+  if (form.get("mezcla") === "on") {
+    const tipo2 = String(form.get("tipo_mezcla") ?? "").trim();
+    const cantidad2 = Number(form.get("consumo_mezcla") ?? 0);
+    const idMezcla = String(form.get("id_mezcla") ?? "");
+    if (!tipo2 || tipo2 === tipo || !Number.isFinite(cantidad2) || cantidad2 <= 0 || !/^[0-9a-f-]{36}$/i.test(idMezcla)) {
+      return { error: `Se guardó ${tipo || "el primer alimento"}, pero revisa el segundo alimento de la mezcla (tipo distinto y cantidad mayor que cero).` };
+    }
+    const { error: errorMezcla } = await supabase.rpc("registrar_diario", {
+      p_id_registro: idMezcla,
+      p_id_lote: idLote,
+      p_fecha: fecha,
+      p_consumo_alimento_lb: cantidad2,
+      p_tipo_alimento: tipo2,
+      p_cantidad_bodega_lb: entregar ? cantidad2 : 0,
+      p_agua: null,
+      p_temp_min_c: null,
+      p_temp_max_c: null,
+      p_obs: `Mezcla con ${tipo || "otro alimento"}`,
+      p_id_operacion: idMezcla,
+    });
+    if (errorMezcla) {
+      const detalle = errorMezcla.message.includes("GRANJA:") ? errorMezcla.message.slice(errorMezcla.message.indexOf("GRANJA:")) : "Inténtalo de nuevo.";
+      return { error: `Se guardó ${tipo || "el primer alimento"}, pero no ${tipo2}: ${detalle}` };
+    }
+  }
+  if (data?.repetido) return { exito: "Ya estaba registrado." };
   revalidatePath(`/lotes/${encodeURIComponent(idLote)}/control/diario`);
   revalidatePath("/diario");
   return { exito: "Registro guardado correctamente." };
