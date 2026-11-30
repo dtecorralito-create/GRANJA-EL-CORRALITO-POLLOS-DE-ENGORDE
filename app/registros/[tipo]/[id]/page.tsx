@@ -29,7 +29,8 @@ export default async function PaginaDetalleRegistro({ params }: { params: Promis
   const tabla = slug === "venta" ? (admin ? "v_ventas_admin" : "v_ventas_op") : slug === "entrega" ? (admin ? config.tabla : "v_entregas_alimento") : config.vista && admin ? config.vista : config.tabla;
   const columnas = slug === "venta" && admin ? "*" : config.columnas;
   const { data, error } = await db.from(tabla).select(columnas).eq(config.clave, id).maybeSingle();
-  if (error || !data) notFound();
+  // Si el registro ya no existe (por ejemplo, se acaba de borrar), se avisa en vez de mostrar un 404.
+  if (error || !data) return <main className="mx-auto w-full max-w-4xl space-y-4 px-4 py-8 sm:px-6"><section className="tarjeta p-6 text-center"><h1 className="text-xl font-semibold text-gray-900">Este registro ya no existe</h1><p className="mt-2 text-gray-700">Pudo haber sido borrado. Vuelve a la lista para ver los registros actuales.</p><Link href="/registros" className="boton boton-primario mt-4 inline-flex">Ir a Registros</Link></section></main>;
   const registro = data as unknown as Record<string, unknown>;
   const [{ data: lote }, { data: autorRegistro }] = await Promise.all([
     typeof registro.id_lote === "string" ? supabase.from("lotes").select("id_lote,galpon").eq("id_lote", registro.id_lote).maybeSingle() : Promise.resolve({ data: null }),

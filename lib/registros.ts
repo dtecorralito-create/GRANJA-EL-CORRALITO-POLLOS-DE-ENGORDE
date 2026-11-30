@@ -8,7 +8,8 @@ export function normalizarRegistros(filas: Record<string, unknown>[]): FilaRegis
     id_lote: typeof fila.id_lote === "string" ? fila.id_lote : null,
     fecha: String(fila.fecha ?? ""),
     autor: typeof fila.autor === "string" ? fila.autor : null,
-    resumen: String(fila.resumen ?? ""),
+    // Redondea números largos del resumen (ej.: 5.507147309378242 lb → 5.51 lb).
+    resumen: String(fila.resumen ?? "").replace(/\d+\.\d{3,}/g, (n) => Number(n).toFixed(2)),
     ...(typeof fila.monto_usd === "number" || fila.monto_usd === null ? { monto_usd: fila.monto_usd as number | null } : {}),
   }));
 }
