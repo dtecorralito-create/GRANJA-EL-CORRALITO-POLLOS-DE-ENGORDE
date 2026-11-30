@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { curvaDeGenetica } from "@/lib/curva-referencia";
 import { notFound } from "next/navigation";
-import { CalendarDays, ClipboardList, Drumstick, Package, Scale, Warehouse } from "lucide-react";
+import { CalendarDays, ClipboardList, Drumstick, Scale } from "lucide-react";
 import { exigirUsuario } from "@/lib/auth";
 import { costoPollitoPorAve, hoyGranja, PARAMETROS_ETAPA } from "@/lib/lotes";
 import { datosEtapa, GRAMOS_POR_LIBRA, parametrosEtapaDesdeFilas, prepararBajasSemanales, prepararConsumoSemanal, porcentaje } from "@/lib/ficha-lote";
@@ -80,7 +79,6 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
     areaM2: Number(lote.area_m2 ?? 0), bajasSerie: (bajas ?? []).map((x) => ({ fecha: x.fecha, aves: Number(x.num_ave ?? 1) })), parametros: Object.fromEntries((parametros ?? []).map((x) => [x.nombre, Number(x.valor)])),
   });
   if (!admin) datosScore.score.detalle = datosScore.score.detalle.filter((x) => !["RENT", "COSTO_LB", "MARGEN_LB", "PCT_ALI"].includes(x.clave));
-  const base = `/lotes/${encodeURIComponent(id)}`;
   // Inversión y costo por libra (solo admin): hasta hoy y proyectado al día objetivo.
   const costoPollitosLote = Number((lote as typeof lote & { costo_pollito_total?: number }).costo_pollito_total ?? 0);
   const ultimoPeso = (pesos ?? []).length ? Number((pesos ?? [])[(pesos ?? []).length - 1].peso_prom_lb) : null;
@@ -116,7 +114,6 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
     </section>}
     <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2"><GraficaCrecimiento datos={graficaPeso}/><GraficaConsumo datos={graficaConsumo}/></div>
     <div className="max-w-md"><TarjetaScore score={datosScore.score} compacto/></div>
-    <section className="hidden lg:block"><h2 className="mb-3 text-sm font-semibold text-slate-700">Accesos rápidos</h2><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[{ texto:"Control", href:`${base}/control/pesos`, Icon:Scale }, { texto:"Bodega", href:`${base}/alimento`, Icon:Warehouse }, { texto:"Registros del lote", href:`/registros?lote=${encodeURIComponent(id)}`, Icon:Package }].map(({ texto, href, Icon }) => <Link key={texto} href={href} className="tarjeta flex min-h-14 items-center gap-3 p-3 text-sm font-semibold text-slate-800 transition hover:-translate-y-0.5 hover:bg-white"><Icon size={19} className="shrink-0 text-teal-700"/>{texto}</Link>)}</div></section>
   </main>;
 }
 

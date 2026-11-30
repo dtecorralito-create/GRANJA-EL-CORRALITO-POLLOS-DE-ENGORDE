@@ -1,14 +1,7 @@
 import { exigirUsuario } from "@/lib/auth";
-import { PestanasControl } from "@/components/ui";
 
-export default async function LayoutControl({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
-  const { id } = await params;
+// Las secciones de Control se eligen en la pantalla de accesos del lote (y en el menú lateral de la computadora).
+export default async function LayoutControl({ children }: { children: React.ReactNode }) {
   await exigirUsuario();
-  // En el celular las secciones de Control se eligen en la pantalla de accesos del lote.
-  return (
-    <>
-      <div className="hidden lg:block"><PestanasControl id={decodeURIComponent(id)} /></div>
-      {children}
-    </>
-  );
+  return <>{children}</>;
 }

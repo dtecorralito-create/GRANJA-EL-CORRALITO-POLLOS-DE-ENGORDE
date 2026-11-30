@@ -15,7 +15,7 @@ const ICONOS = {
   editar: Pencil, cierre: FolderLock,
 } as const;
 
-// Navegación del lote SOLO para celular: pantalla de accesos en la ficha y barra corta en las secciones.
+// Navegación del lote (celular y computadora): pantalla de accesos en la ficha y barra corta en las secciones.
 export function NavLoteMovil({ id, genetica, estado, admin }: { id: string; genetica: string; estado: string; admin: boolean }) {
   const pathname = usePathname();
   const base = `/lotes/${encodeURIComponent(id)}`;
@@ -23,7 +23,7 @@ export function NavLoteMovil({ id, genetica, estado, admin }: { id: string; gene
 
   if (!enFicha) {
     return (
-      <div className="lg:hidden sticky top-0 z-30 flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3">
+      <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3">
         <Link href={base} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gray-200 text-gray-800" aria-label="Volver al lote">
           <ArrowLeft size={20} />
         </Link>
@@ -36,7 +36,7 @@ export function NavLoteMovil({ id, genetica, estado, admin }: { id: string; gene
   }
 
   return (
-    <div className="lg:hidden space-y-5 px-4 pt-4">
+    <div className="space-y-5 px-4 pt-4 lg:px-0">
       <section className="rounded-2xl border border-gray-200 bg-white p-4">
         <h1 className="text-lg font-bold text-gray-900 break-all">{id}</h1>
         <p className="mt-1 flex items-center gap-2 text-sm text-gray-700">
@@ -50,7 +50,7 @@ export function NavLoteMovil({ id, genetica, estado, admin }: { id: string; gene
       {accesosLote(base, admin).map((grupo) => (
         <section key={grupo.titulo}>
           <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-gray-600">{grupo.titulo}</h2>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
             {grupo.items.map((item) => {
               const Icono = ICONOS[item.icono];
               return (
