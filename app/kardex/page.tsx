@@ -29,7 +29,8 @@ export default async function Kardex() {
   for (const c of comprasQ.data ?? []) agregar(movimientos, c, "Egreso", "Alimento", `Compra ${c.tipo_alimento}`, c.costo_total, null);
   // El lote guarda la fecha como fecha_ingreso: la compra de pollitos se registra ese día.
   for (const l of lotesQ.data ?? []) agregar(movimientos, { fecha: l.fecha_ingreso }, "Egreso", "Pollitos", `Compra de pollitos ${l.id_lote}`, l.costo_pollito_total, l.id_lote);
-  for (const g of gastosQ.data ?? []) if (g.estado === "Pagado") agregar(movimientos, g, "Egreso", g.categoria, g.descripcion || g.categoria, g.monto, g.id_lote);
+  // La pérdida de alimento no mueve caja (el alimento ya se pagó al comprarlo): solo es costo de los lotes.
+  for (const g of gastosQ.data ?? []) if (g.estado === "Pagado" && g.categoria !== "Pérdida de alimento") agregar(movimientos, g, "Egreso", g.categoria, g.descripcion || g.categoria, g.monto, g.id_lote);
   for (const s of sanidadQ.data ?? []) agregar(movimientos, s, "Egreso", "Sanidad", s.producto, s.monto_usd, s.id_lote);
   for (const m of capitalQ.data ?? []) {
     const ingreso = ["Aporte de capital", "Ingreso extra", "Devolución Dueño", "Préstamo recibido"].includes(m.tipo);

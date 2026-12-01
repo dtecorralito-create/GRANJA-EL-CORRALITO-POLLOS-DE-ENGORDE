@@ -49,11 +49,12 @@ export async function registrarAjuste(formData: FormData) {
     p_contraparte: texto(formData, "contraparte") || null,
     p_obs: texto(formData, "obs") || null,
     p_id_operacion: operacion,
+    p_criterio: texto(formData, "criterio") || "aves_vivas",
   });
   if (error) volver(id, "error", error.message.includes("GRANJA:") ? error.message.slice(error.message.indexOf("GRANJA:")) : error.message, operacion);
   if (data?.repetido) volver(id, "mensaje", "Ya estaba registrado");
   revalidatePath(`/lotes/${id}/alimento`);
-  volver(id, "mensaje", "Alimento sacado de bodega.");
+  volver(id, "mensaje", data?.valor_perdida ? `Alimento sacado de bodega. La pérdida de $${Number(data.valor_perdida).toFixed(2)} se repartió entre ${data.lotes} lote(s) activo(s).` : "Alimento sacado de bodega.");
 }
 
 export async function registrarEntrega(formData: FormData) {

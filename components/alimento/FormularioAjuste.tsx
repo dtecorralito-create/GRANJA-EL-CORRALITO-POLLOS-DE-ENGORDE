@@ -7,7 +7,7 @@ import { TIPOS_ALIMENTO } from "@/lib/alimento";
 const MOTIVOS = ["Pérdida o daño", "Devolución al proveedor", "Venta"] as const;
 
 // Sacar alimento de bodega sin entregarlo a un lote: pérdida, devolución o venta (solo admin).
-export function FormularioAjuste({ idLote, fecha, stock, lbPorBulto, idOperacion }: { idLote: string; fecha: string; stock: Record<string, number>; lbPorBulto: number; idOperacion: string }) {
+export function FormularioAjuste({ idLote, fecha, stock, costos, lotesActivos, lbPorBulto, idOperacion }: { idLote: string; fecha: string; stock: Record<string, number>; costos: Record<string, number | null>; lotesActivos: number; lbPorBulto: number; idOperacion: string }) {
   const [tipo, setTipo] = useState<string>(TIPOS_ALIMENTO.find((t) => (stock[t] ?? 0) > 0) ?? TIPOS_ALIMENTO[0]);
   const [motivo, setMotivo] = useState<(typeof MOTIVOS)[number]>("Pérdida o daño");
   const [cantidad, setCantidad] = useState("");
@@ -15,6 +15,7 @@ export function FormularioAjuste({ idLote, fecha, stock, lbPorBulto, idOperacion
   const saldo = stock[tipo] ?? 0;
   const lb = (Number(cantidad) || 0) * (unidad === "bulto" ? lbPorBulto : 1);
   const quedan = saldo - lb;
+  const valorPerdida = lb * (costos[tipo] ?? 0);
   const campo = "min-h-12 w-full rounded-xl border border-gray-300 bg-white px-3 text-base";
   return (
     <section className="tarjeta space-y-3 p-4">
@@ -35,6 +36,16 @@ export function FormularioAjuste({ idLote, fecha, stock, lbPorBulto, idOperacion
           <select name="unidad" value={unidad} onChange={(e) => setUnidad(e.target.value as "lb" | "bulto")} className={campo} aria-label="Unidad"><option value="lb">lb</option><option value="bulto">bultos</option></select>
         </div>
         <input type="hidden" name="lb_por_bulto" value={lbPorBulto} />
+        {motivo === "Pérdida o daño" && <>
+          <label className="grid gap-1 font-medium text-gray-900 sm:col-span-2">Repartir el costo entre los lotes activos
+            <select name="criterio" defaultValue="aves_vivas" className={campo}><option value="aves_vivas">Por aves vivas</option><option value="partes_iguales">Partes iguales</option></select>
+          </label>
+          <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2">
+            {lotesActivos > 0
+              ? `Valor de la pérdida: $${valorPerdida.toFixed(2)} (al costo promedio de compra). Se cargará como gasto "Pérdida de alimento" a ${lotesActivos} lote(s) activo(s).`
+              : "No hay lotes activos: se saca de bodega, pero el costo no se carga a ningún lote."}
+          </p>
+        </>}
         {motivo !== "Pérdida o daño" && <>
           <label className="grid gap-1 font-medium text-gray-900">{motivo === "Venta" ? "Monto cobrado" : "Dinero devuelto (si hubo)"}<input name="monto" type="number" inputMode="decimal" min="0" step="0.01" placeholder="USD" className={campo} /></label>
           <label className="grid gap-1 font-medium text-gray-900">{motivo === "Venta" ? "Cliente" : "Proveedor"}<input name="contraparte" className={campo} /></label>
