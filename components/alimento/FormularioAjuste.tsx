@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Acordeon } from "@/components/ui/Acordeon";
 import { registrarAjuste } from "@/app/lotes/[id]/alimento/actions";
 import { TIPOS_ALIMENTO } from "@/lib/alimento";
 
@@ -18,9 +19,7 @@ export function FormularioAjuste({ idLote, fecha, stock, costos, lotesActivos, l
   const valorPerdida = lb * (costos[tipo] ?? 0);
   const campo = "min-h-12 w-full rounded-xl border border-gray-300 bg-white px-3 text-base";
   return (
-    <section className="tarjeta space-y-3 p-4">
-      <h2 className="text-lg font-semibold text-gray-900">Sacar alimento de bodega</h2>
-      <p className="text-sm text-gray-700">Para alimento que se perdió, no sirvió, se devolvió al proveedor o se vendió. No se carga a ningún lote.</p>
+    <Acordeon titulo="Sacar alimento de bodega" detalle="Pérdida o daño, devolución al proveedor o venta">
       <form action={registrarAjuste} className="grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="id_lote" value={idLote} />
         <input type="hidden" name="id_operacion" value={idOperacion} />
@@ -56,6 +55,6 @@ export function FormularioAjuste({ idLote, fecha, stock, costos, lotesActivos, l
         </p>
         <button type="submit" disabled={quedan < 0 || lb <= 0} className="min-h-12 rounded-full bg-emerald-600 font-semibold text-white disabled:opacity-50 sm:col-span-2">Sacar de bodega</button>
       </form>
-    </section>
+    </Acordeon>
   );
 }

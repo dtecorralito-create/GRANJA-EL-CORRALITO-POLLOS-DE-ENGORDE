@@ -1,3 +1,4 @@
+import { Acordeon } from "@/components/ui/Acordeon";
 import { notFound } from "next/navigation";
 import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja } from "@/lib/lotes";
@@ -22,7 +23,7 @@ export default async function Ingresos({ params, searchParams }: { params: Promi
   return <main className="panel space-y-4">
     {query.error && <Aviso>{query.error}</Aviso>}{query.mensaje && <Aviso tipo="exito">{query.mensaje}</Aviso>}
     <Tarjeta><h1>Ingresos extra del lote</h1><p className="text-sm text-slate-600">Las ventas de pollo se registran en Ventas. Aquí puedes anotar menudencia, gallinaza y otros.</p>
-      <FormularioIngreso action={guardarIngreso} loteId={loteId} fecha={hoyGranja()} idOperacion={query.id_operacion ?? crypto.randomUUID()} />
+      <Acordeon titulo="Registrar ingreso" detalle="Menudencia, gallinaza u otros" abierto={Boolean(query.error)}><FormularioIngreso action={guardarIngreso} loteId={loteId} fecha={hoyGranja()} idOperacion={query.id_operacion ?? crypto.randomUUID()} /></Acordeon>
     </Tarjeta>
     <Tarjeta><h2>Resumen de ingresos extra</h2><dl className="grid grid-cols-1 gap-2 sm:grid-cols-2 tabular-nums"><div><dt>Total registrado</dt><dd>{usd(total)}</dd></div><div><dt>Por cobrar</dt><dd>{usd(porCobrar)}</dd></div></dl></Tarjeta>
     {filas.length ? <><div className="hidden overflow-x-auto md:block"><table className="w-full text-left"><thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Cliente</th><th>Estado</th><th>Total</th><th></th></tr></thead><tbody>{filas.map((fila) => <tr key={fila.id_ingreso} className="border-t"><td className="tabular-nums">{new Date(`${fila.fecha}T12:00:00`).toLocaleDateString("es-SV")}</td><td>{fila.tipo}</td><td>{fila.descripcion || "—"}</td><td>{fila.cliente || "—"}</td><td>{fila.pagado ? "Pagado" : "Por cobrar"}</td><td className="tabular-nums">{usd(Number(fila.total))}</td><td><ConfirmarBorradoIngreso action={borrarIngreso} idLote={loteId} idIngreso={fila.id_ingreso} /></td></tr>)}</tbody></table></div>
