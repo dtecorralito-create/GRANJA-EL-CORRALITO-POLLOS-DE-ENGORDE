@@ -30,6 +30,32 @@ export async function registrarCompra(formData: FormData) {
   volver(id, "mensaje", "Compra registrada en bodega.");
 }
 
+// Saca alimento de bodega por pérdida, devolución o venta (no se carga a ningún lote). Solo admin.
+export async function registrarAjuste(formData: FormData) {
+  const { supabase } = await exigirUsuario("admin");
+  const id = texto(formData, "id_lote");
+  const operacion = texto(formData, "id_operacion");
+  const cantidad = Number(texto(formData, "cantidad"));
+  const unidad = texto(formData, "unidad") === "bulto" ? "bulto" : "lb";
+  const lbPorBulto = Number(texto(formData, "lb_por_bulto")) || 100;
+  const monto = Number(texto(formData, "monto") || 0);
+  if (!operacion || !Number.isFinite(cantidad) || cantidad <= 0 || !Number.isFinite(monto) || monto < 0) volver(id, "error", "GRANJA: Revisa la cantidad y el monto.", operacion);
+  const { data, error } = await supabase.rpc("registrar_ajuste_alimento", {
+    p_fecha: texto(formData, "fecha"),
+    p_tipo_alimento: texto(formData, "tipo_alimento"),
+    p_cantidad_lb: cantidad * (unidad === "bulto" ? lbPorBulto : 1),
+    p_motivo: texto(formData, "motivo"),
+    p_monto_recibido: monto,
+    p_contraparte: texto(formData, "contraparte") || null,
+    p_obs: texto(formData, "obs") || null,
+    p_id_operacion: operacion,
+  });
+  if (error) volver(id, "error", error.message.includes("GRANJA:") ? error.message.slice(error.message.indexOf("GRANJA:")) : error.message, operacion);
+  if (data?.repetido) volver(id, "mensaje", "Ya estaba registrado");
+  revalidatePath(`/lotes/${id}/alimento`);
+  volver(id, "mensaje", "Alimento sacado de bodega.");
+}
+
 export async function registrarEntrega(formData: FormData) {
   const { supabase } = await exigirUsuario();
   const id = texto(formData, "id_lote");

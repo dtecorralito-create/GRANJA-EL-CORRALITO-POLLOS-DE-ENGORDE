@@ -10,7 +10,7 @@ function agregar(out: MovimientoCaja[], r: Record<string, unknown>, tipo: "Ingre
 
 export default async function Kardex() {
   const { supabase } = await exigirUsuario("admin");
-  const [lotesQ, ventasQ, ingresosQ, comprasQ, gastosQ, sanidadQ, capitalQ] = await Promise.all([
+  const [lotesQ, ventasQ, ingresosQ, comprasQ, gastosQ, sanidadQ, capitalQ, ajustesQ] = await Promise.all([
     supabase.from("v_lotes").select("id_lote,fecha_ingreso,costo_pollito_total"),
     supabase.from("v_ventas_admin").select("id_venta,id_lote,fecha,ingreso_usd,estado_venta"),
     supabase.from("ingresos_lote").select("id_lote,fecha,tipo,total,pagado"),
@@ -18,8 +18,11 @@ export default async function Kardex() {
     supabase.from("gastos_lote").select("id_lote,fecha,categoria,descripcion,monto,estado"),
     supabase.from("sanidad").select("id_lote,fecha,producto,monto_usd"),
     supabase.from("capital_movimientos").select("fecha,tipo,monto,concepto"),
+    supabase.from("ajustes_alimento").select("fecha,tipo_alimento,motivo,monto_recibido,contraparte"),
   ]);
   const movimientos: MovimientoCaja[] = [];
+  // Dinero recibido al vender alimento o por devolución al proveedor (las pérdidas no mueven caja).
+  for (const a of ajustesQ.data ?? []) agregar(movimientos, a, "Ingreso", "Alimento", `${a.motivo === "Venta" ? "Venta" : "Devolución"} de ${a.tipo_alimento}${a.contraparte ? ` · ${a.contraparte}` : ""}`, a.monto_recibido, null);
   const lotePorId = new Map((lotesQ.data ?? []).map((l) => [l.id_lote, l]));
   for (const v of ventasQ.data ?? []) if (v.estado_venta === "Autorizada") agregar(movimientos, v, "Ingreso", "Ventas", `Venta ${v.id_venta}`, v.ingreso_usd, v.id_lote);
   for (const i of ingresosQ.data ?? []) if (i.pagado) agregar(movimientos, i, "Ingreso", "Ingresos del lote", i.tipo, i.total, i.id_lote);
