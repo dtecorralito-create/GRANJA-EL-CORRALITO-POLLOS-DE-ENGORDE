@@ -1,3 +1,4 @@
+import { Acordeon } from "@/components/ui/Acordeon";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -33,7 +34,9 @@ export default async function DiarioLote({ params, searchParams }: { params: Pro
   return <main className="panel panel-formulario">
     <CabeceraFormulario titulo="Registro diario" detalle={`${id} · ${lote.genetica} · ${vivas.toLocaleString("es-SV")} aves vivas`} tema="alimento" />
     {query.error && <Aviso>{query.error}</Aviso>}
+    <Acordeon titulo="Registrar el día" detalle="Consumo, mezcla, agua y temperaturas" abierto>
     <FormularioDiario idLote={id} hoy={hoyGranja()} idRegistro={randomUUID()} activo={lote.estado === "Activo"} stock={Object.fromEntries((bodega ?? []).map((fila) => [fila.tipo_alimento, Number(fila.saldo_lb)]))} tipoInicial={tipoActual} />
+    </Acordeon>
     {analisis && ultimo && <Tarjeta>
       <h2>Análisis del día {new Date(`${ultimo.fecha}T00:00:00`).toLocaleDateString("es-SV")} · {analisis.frase}</h2><Semaforo estado={analisis.estado === "Mal" ? "Mal" : analisis.estado === "Atención" ? "Atención" : "Bien"} />
       <p>{analisis.revisar}</p>

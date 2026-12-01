@@ -1,3 +1,4 @@
+import { Acordeon } from "@/components/ui/Acordeon";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { exigirUsuario } from "@/lib/auth";
@@ -42,7 +43,9 @@ export default async function Mortalidad({ params, searchParams }: { params: Pro
     <header className="cabecera-formulario tema-mortalidad"><h1>Mortalidad</h1><p>{id} · {vivas.toLocaleString("es-SV")} aves vivas</p></header>
     {query.error && <Aviso>{query.error}</Aviso>}
     {query.guardado && <Aviso tipo="exito">{query.guardado === "repetido" ? "Ya estaba registrado." : query.guardado === "borrada" ? "Baja eliminada." : "Bajas guardadas correctamente."}</Aviso>}
-    <FormularioBajas idLote={id} hoy={hoyGranja()} vivas={vivas} idOperacion={query.id_operacion ?? randomUUID()} />
+    <Acordeon titulo="Registrar bajas" detalle="Cantidad, motivo y pesos" abierto>
+      <FormularioBajas idLote={id} hoy={hoyGranja()} vivas={vivas} idOperacion={query.id_operacion ?? randomUUID()} />
+    </Acordeon>
     <Tarjeta><h2>Mortalidad acumulada</h2><p className="kpi-grande">{mortalidad.total.toLocaleString("es-SV")} aves · {mortalidad.porcentaje.toFixed(2)}%</p><Semaforo estado={estado} /><p>Verde: hasta {verde}% · Rojo: más de {rojo}%</p>
       <h3>Bajas por motivo</h3>{mortalidad.porMotivo.length ? mortalidad.porMotivo.map((x) => <p key={x.motivo}>{x.motivo} · {x.cantidad} aves</p>) : <p>Sin bajas registradas.</p>}
       <h3>Bajas por semana</h3>{[...semanas].sort(([a], [b]) => b.localeCompare(a)).map(([inicio, cantidad]) => <p key={inicio}>Desde {fecha(inicio)} · {cantidad} aves</p>)}

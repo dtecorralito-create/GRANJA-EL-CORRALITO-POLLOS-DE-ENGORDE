@@ -1,3 +1,4 @@
+import { Acordeon } from "@/components/ui/Acordeon";
 import { exigirUsuario } from "@/lib/auth";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { actualizar, editarUsuario } from "./actions";
@@ -52,7 +53,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
     {q.error && q.error !== "campo" && <Aviso>{MENSAJES_ERROR[q.error] ?? "No se pudo completar la acción."}</Aviso>}
     {q.exito && <Aviso tipo="exito">{MENSAJES_EXITO[q.exito] ?? "Cambios guardados."}</Aviso>}
     <div className="rejilla-tarjetas">
-      <Tarjeta><h2>Agregar usuario</h2><CrearUsuarioForm valores={{ nombre: q.nombre ?? "", correo: q.correo ?? "", rol: q.rol ?? "operario" }} errorCampo={q.error === "campo" && q.campo && q.mensaje ? { campo: q.campo, mensaje: q.mensaje } : undefined} /></Tarjeta>
+      <Acordeon titulo="Agregar usuario" detalle="Nombre, correo, rol y clave temporal" abierto={q.error === "campo"}><CrearUsuarioForm valores={{ nombre: q.nombre ?? "", correo: q.correo ?? "", rol: q.rol ?? "operario" }} errorCampo={q.error === "campo" && q.campo && q.mensaje ? { campo: q.campo, mensaje: q.mensaje } : undefined} /></Acordeon>
       {(perfiles ?? []).map((perfil) => <Tarjeta key={perfil.id}>
         <div className="encabezado-pagina"><div><h2>{perfil.nombre}</h2><p>{perfil.correo}</p></div><span className="estado-etiqueta">{perfil.activo ? "Activo" : "Inactivo"}</span></div>
         <p>Rol: {perfil.es_super ? "Superadministrador" : perfil.rol === "admin" ? "Administrador" : "Operario"}</p>

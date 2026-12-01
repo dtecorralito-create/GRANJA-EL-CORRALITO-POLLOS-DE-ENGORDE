@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 // Sección plegable: el formulario solo se abre al tocar su título, para que la pantalla no sea larga.
 export function Acordeon({ titulo, detalle, abierto = false, children }: { titulo: string; detalle?: string; abierto?: boolean; children: ReactNode }) {
   return (
-    <details className="acordeon group rounded-2xl border border-gray-200 bg-white" open={abierto}>
+    <details className="acordeon group my-4 rounded-2xl border border-gray-200 bg-white shadow-sm" open={abierto}>
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
         <span>
           <span className="block text-base font-semibold text-gray-900">{titulo}</span>
