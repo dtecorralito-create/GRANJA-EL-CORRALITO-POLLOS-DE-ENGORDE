@@ -40,6 +40,20 @@ export function crearPdfTabular(metadatos: MetadatosPdf, horizontal = true) {
     inicioTabla = (pdf as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ? (pdf as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 6 : 36;
     if (inicioTabla > pdf.internal.pageSize.getHeight() - 25) { pdf.addPage(); inicioTabla = 36; }
   };
+  // Título de sección (para informes de varias tablas en un solo PDF).
+  const seccion = (titulo: string, descripcion?: string) => {
+    if (inicioTabla === 36) encabezado();
+    if (inicioTabla > pdf.internal.pageSize.getHeight() - 45) { pdf.addPage(); encabezado(); inicioTabla = 36; }
+    pdf.setTextColor(22, 50, 66);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(11);
+    pdf.text(titulo, 12, inicioTabla + 4);
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(8);
+    pdf.setTextColor(70, 80, 90);
+    if (descripcion) pdf.text(descripcion, 12, inicioTabla + 9);
+    inicioTabla += descripcion ? 12 : 8;
+  };
   const finalizar = () => {
     const paginas = pdf.getNumberOfPages();
     for (let i = 1; i <= paginas; i++) {
@@ -50,7 +64,7 @@ export function crearPdfTabular(metadatos: MetadatosPdf, horizontal = true) {
     }
     return pdf;
   };
-  return { pdf, tabla, finalizar };
+  return { pdf, tabla, seccion, finalizar };
 }
 
 export function formatearValorPdf(columna: string, valor: unknown) {
