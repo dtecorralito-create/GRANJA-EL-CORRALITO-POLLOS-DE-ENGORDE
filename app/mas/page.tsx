@@ -11,6 +11,7 @@ const accesos = [
 ];
 
 const administracion = [
+  { nombre: "Simulador de precio", detalle: "¿El precio por libra deja ganancia?", href: "/simulador" },
   { nombre: "Usuarios", detalle: "Administrar accesos", href: "/usuarios" },
   { nombre: "Parámetros", detalle: "Configurar valores de la granja", href: "/parametros" },
   { nombre: "Kárdex", detalle: "Consultar movimientos", href: "/kardex" },

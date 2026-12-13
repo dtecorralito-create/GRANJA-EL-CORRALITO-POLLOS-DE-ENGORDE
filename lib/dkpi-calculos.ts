@@ -55,7 +55,9 @@ export function calcularDkpis(input: {
   const pctAlimento = DIV(input.costoAlimento, costoTotal) * 100;
   const costoAliLb = DIV(input.costoAlimento, lbProducidas);
   const precioMinObjetivo = costoLb * (1 + (p.MARGEN_OBJETIVO_PCT ?? 20) / 100);
-  const precioPorAve = DIV(ingreso, avesVendidas);
+  // Sin ventas, el punto de equilibrio usa el precio de referencia (PRECIO_LB_DEFAULT) y el peso actual por ave.
+  const sinVentas = ventas.length === 0;
+  const precioPorAve = sinVentas ? (p.PRECIO_LB_DEFAULT ?? 0) * DIV(lbEnPie, input.avesVivas) : DIV(ingreso, avesVendidas);
   const puntoEqAves = precioPorAve ? costoTotal / precioPorAve : 0;
   const puntoEqPrecio = costoLb;
   const roi = DIV(ingreso, costoTotal);
@@ -93,7 +95,7 @@ export function calcularDkpis(input: {
     { nombre: "Uniformidad", valor: individuales.length ? DIV(uniformes, individuales.length) * 100 : null, extra: cv, unidad: "%", estado: "info" as EstadoDkpi },
   ];
   const avesBase = avesVendidas + (input.cerrado ? 0 : input.avesVivas) || input.avesIniciales;
-  const finanzas = { costoLb, rentabilidad, pctAlimento, puntoEqAves, puntoEqPrecio, roi, margenLb, costoAve, costoAlimentoAve: DIV(input.costoAlimento, avesBase), costoAliLb, costoAlimento: input.costoAlimento, precioMinObjetivo, margen, costoTotal, ingreso, categorias: [...categorias].map(([categoria, monto]) => ({ categoria, monto, pct: DIV(monto, costoTotal) * 100 })) };
+  const finanzas = { costoLb, rentabilidad, pctAlimento, puntoEqAves, puntoEqPrecio, roi, margenLb, costoAve, costoAlimentoAve: DIV(input.costoAlimento, avesBase), costoAliLb, costoAlimento: input.costoAlimento, precioMinObjetivo, sinVentas, precioReferencia: p.PRECIO_LB_DEFAULT ?? 0, margen, costoTotal, ingreso, categorias: [...categorias].map(([categoria, monto]) => ({ categoria, monto, pct: DIV(monto, costoTotal) * 100 })) };
   return { kpis, finanzas, score: { total: score, nivel, detalle: scoreDetalle }, graficas: { serieBio, pesos: input.pesos, mortalidad: [] as { fecha: string; aves: number }[] }, resumen: { avesVendidas, lbCliente, lbProducidas, lbEnPie, costoTotal, mermaLb, mermaPct, cv } };
 }
 

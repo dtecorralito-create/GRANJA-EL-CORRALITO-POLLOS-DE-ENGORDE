@@ -114,11 +114,11 @@ export async function seccionesResumenLote(supabase: Supabase, id: string, admin
     });
     tabla("Finanzas", "Costos, rentabilidad y precios de referencia", filasIV([
       ["Invertido hasta hoy", usd(cl.invertido)], ["Ingresos por ventas", usd(f.ingreso)], ["Utilidad", usd(f.ingreso - f.costoTotal)],
-      ["Rentabilidad", `${dos(f.rentabilidad)} %`], ["Dólares recuperados por dólar invertido", dos(f.roi)],
+      ["Rentabilidad", f.sinVentas ? "Sin ventas aún" : `${dos(f.rentabilidad)} %`], ["Dólares recuperados por dólar invertido", f.sinVentas ? "Sin ventas aún" : dos(f.roi)],
       ["Costo por libra hasta hoy", usd(cl.costoLbHoy)], ["Costo por libra al cierre (proyección)", usd(cl.costoLbCierre)],
       ["Costo por libra producida", usd(f.costoLb)], ["Costo por ave", usd(f.costoAve)], ["Costo de alimento por ave", usd(f.costoAlimentoAve)],
       ["Costo de alimento (% del total)", `${dos(f.pctAlimento)} %`], ["Precio mínimo de venta", `${usd(f.precioMinObjetivo)} por lb`],
-      ["Margen por libra", usd(f.margenLb)], ["Punto de equilibrio", `${Math.ceil(n(f.puntoEqAves))} aves a ${usd(f.puntoEqPrecio)} por lb`],
+      ["Margen por libra", f.sinVentas ? "Sin ventas aún" : usd(f.margenLb)], ["Punto de equilibrio", `${Math.ceil(n(f.puntoEqAves))} aves a ${usd(f.puntoEqPrecio)} por lb`],
     ]), true);
   }
 

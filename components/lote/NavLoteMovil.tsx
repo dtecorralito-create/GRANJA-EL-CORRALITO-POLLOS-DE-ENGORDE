@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ArrowLeft, BarChart3, BookOpen, ClipboardList, FileText, FolderLock, Gauge, HeartPulse,
+  ArrowLeft, BarChart3, Calculator, BookOpen, ClipboardList, FileText, FolderLock, Gauge, HeartPulse,
   Pencil, Pill, Repeat, Scale, ShoppingCart, Sprout, TrendingUp, Wallet, Warehouse, Weight,
 } from "lucide-react";
 import { accesosLote, tituloSeccion } from "@/lib/nav-lote";
@@ -12,7 +12,7 @@ const ICONOS = {
   diario: ClipboardList, bajas: HeartPulse, peso: Scale, preventa: Weight, alimentacion: Sprout,
   tratamientos: Pill, ventas: ShoppingCart, gastos: Wallet, ingresos: TrendingUp, resumen: BarChart3,
   conversion: Repeat, comova: Gauge, reportes: FileText, bodega: Warehouse, registros: BookOpen,
-  editar: Pencil, cierre: FolderLock,
+  editar: Pencil, cierre: FolderLock, simulador: Calculator,
 } as const;
 
 // Navegación del lote (celular y computadora): pantalla de accesos en la ficha y barra corta en las secciones.

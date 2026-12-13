@@ -3,7 +3,7 @@
 export type IconoLote =
   | "diario" | "bajas" | "peso" | "preventa" | "alimentacion" | "tratamientos"
   | "ventas" | "gastos" | "ingresos" | "resumen" | "conversion" | "comova"
-  | "reportes" | "bodega" | "registros" | "editar" | "cierre";
+  | "reportes" | "bodega" | "registros" | "editar" | "cierre" | "simulador";
 
 export type GrupoAccesos = { titulo: string; items: { texto: string; href: string; icono: IconoLote }[] };
 
@@ -29,6 +29,7 @@ export function accesosLote(base: string, admin: boolean): GrupoAccesos[] {
           ? [
               { texto: "Gastos", href: `${base}/gastos`, icono: "gastos" as const },
               { texto: "Ingresos", href: `${base}/ingresos`, icono: "ingresos" as const },
+              { texto: "Simular precio", href: `/simulador?lote=${encodeURIComponent(id)}`, icono: "simulador" as const },
             ]
           : []),
       ],
