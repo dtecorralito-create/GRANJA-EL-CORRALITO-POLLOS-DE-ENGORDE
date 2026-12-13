@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { salir } from "@/app/cuenta-inactiva/actions";
 import { Home, ClipboardList, ShoppingCart, BookOpen, Ellipsis, Bird, Wallet, Warehouse, ChartNoAxesCombined, Bell, CircleHelp, Search, LogOut, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
-import { Send, ShieldCheck } from "lucide-react";
+import { Calculator, Send, ShieldCheck } from "lucide-react";
 import { RegistroActividad } from "./RegistroActividad";
 
 const general = [
@@ -45,7 +45,7 @@ export default function AppShell({ children, admin, esSuper = false, nombre, rol
     <aside className="app-sidebar">
       <Link className="app-brand" href="/"><Bird size={22} /><span>El Corralito</span></Link>
       <p className="sidebar-seccion">Menú principal</p>
-      <nav aria-label="Navegación principal">{navegacionGeneral.map((item) => <div key={item.label}>{enlace(item)}{item.label === "Diario" && admin && <Link href="/gastos" className={`app-nav-link${pathname === "/gastos" ? " activa" : ""}`}><Wallet size={19}/><span>Gastos compartidos</span></Link>}</div>)}</nav>
+      <nav aria-label="Navegación principal">{navegacionGeneral.map((item) => <div key={item.label}>{enlace(item)}{item.label === "Diario" && admin && <Link href="/gastos" className={`app-nav-link${pathname === "/gastos" ? " activa" : ""}`}><Wallet size={19}/><span>Gastos compartidos</span></Link>}{item.label === "Diario" && admin && <Link href="/simulador" className={`app-nav-link${pathname === "/simulador" ? " activa" : ""}`}><Calculator size={19}/><span>Simulador de precio</span></Link>}</div>)}</nav>
       {seccionesLote.length > 0 && <section className="sidebar-lote"><p>Lote</p><nav aria-label="Secciones del lote">
         {seccionesLote.map((item) => <div key={item.label}>{enlace(item)}{item.label === "Control" && <div className="sidebar-control-links">
           <Link href={`${base}/control/diario`} className="app-nav-link">Diario</Link>
