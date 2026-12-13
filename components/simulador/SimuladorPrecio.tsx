@@ -3,17 +3,19 @@
 import { useMemo, useState } from "react";
 import { simularPrecio } from "@/lib/simulador-precio";
 
-export type LoteSimulador = { id: string; galpon: string; dia: number; vivas: number; pesoLb: number; fuentePeso: string; invertido: number; costoLbVivo: number };
+export type LoteSimulador = { id: string; galpon: string; dia: number; vivas: number; pesoLb: number; fuentePeso: string; invertido: number; costoLbVivo: number; desglose: { categoria: string; monto: number }[] };
 
 const usd = (v: number) => `$${v.toFixed(2)}`;
 const ESTILO = {
-  pierde: "border-red-200 bg-red-50 text-red-900",
-  poco: "border-amber-200 bg-amber-50 text-amber-900",
-  bueno: "border-emerald-200 bg-emerald-50 text-emerald-900",
+  pierde: "border-red-300 bg-red-50 text-red-900",
+  poco: "border-amber-300 bg-amber-50 text-amber-900",
+  bueno: "border-emerald-300 bg-emerald-50 text-emerald-900",
+  "muy-bueno": "border-emerald-400 bg-emerald-50 text-emerald-900",
+  excelente: "border-emerald-500 bg-emerald-100 text-emerald-950",
   "sin-datos": "border-gray-200 bg-gray-50 text-gray-800",
 } as const;
 
-export function SimuladorPrecio({ lotes, loteInicial, precioInicial, rendimientoPct, margenObjetivoPct }: { lotes: LoteSimulador[]; loteInicial?: string; precioInicial: number; rendimientoPct: number; margenObjetivoPct: number }) {
+export function SimuladorPrecio({ lotes, loteInicial, precioInicial, rendimientoPct }: { lotes: LoteSimulador[]; loteInicial?: string; precioInicial: number; rendimientoPct: number }) {
   const [idLote, setIdLote] = useState(lotes.find((l) => l.id === loteInicial)?.id ?? lotes[0].id);
   const lote = lotes.find((l) => l.id === idLote)!;
   const [precio, setPrecio] = useState(precioInicial ? String(precioInicial) : "");
@@ -21,8 +23,9 @@ export function SimuladorPrecio({ lotes, loteInicial, precioInicial, rendimiento
   const [peso, setPeso] = useState("");
   const [rend, setRend] = useState(String(rendimientoPct));
   const pesoUsado = peso === "" ? lote.pesoLb : Number(peso);
-  const r = useMemo(() => simularPrecio({ precioLb: Number(precio) || 0, pollos: Number(pollos) || 0, pesoVivoLb: pesoUsado || 0, costoLbVivo: lote.costoLbVivo, rendimientoPct: Number(rend) || 100, margenObjetivoPct }), [precio, pollos, pesoUsado, lote.costoLbVivo, rend, margenObjetivoPct]);
+  const r = useMemo(() => simularPrecio({ precioLb: Number(precio) || 0, pollos: Number(pollos) || 0, pesoVivoLb: pesoUsado || 0, costoLbVivo: lote.costoLbVivo, rendimientoPct: Number(rend) || 100 }), [precio, pollos, pesoUsado, lote.costoLbVivo, rend]);
   const campo = "min-h-12 w-full rounded-xl border border-gray-300 bg-white px-3 text-base tabular-nums";
+  const lbPie = lote.vivas * lote.pesoLb;
 
   return (
     <div className="space-y-4">
@@ -41,32 +44,55 @@ export function SimuladorPrecio({ lotes, loteInicial, precioInicial, rendimiento
         {Number(pollos) > lote.vivas && <p role="alert" className="text-sm font-semibold text-red-700 sm:col-span-2">El lote solo tiene {lote.vivas} aves vivas.</p>}
       </section>
 
-      <section className="tarjeta grid gap-3 p-4 sm:grid-cols-3">
-        <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Peso promedio por pollo</p><p className="text-2xl font-bold tabular-nums text-gray-900">{pesoUsado.toFixed(2)} lb</p><p className="text-xs text-gray-600">{Math.round(pesoUsado * 453.59237)} g · {peso === "" ? lote.fuentePeso : "peso escrito por ti"}</p></div>
-        <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Costo por libra viva hoy</p><p className="text-2xl font-bold tabular-nums text-gray-900">{lote.costoLbVivo ? `$${lote.costoLbVivo.toFixed(3)}` : "—"}</p><p className="text-xs text-gray-600">Invertido {usd(lote.invertido)} ÷ {(lote.vivas * lote.pesoLb).toFixed(0)} lb en pie</p></div>
-        <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Libras</p><p className="text-2xl font-bold tabular-nums text-gray-900">{r.lbVivas.toFixed(2)} lb</p><p className="text-xs text-gray-600">vivas · {r.lbCliente.toFixed(2)} lb en la báscula del cliente</p></div>
-        <details className="sm:col-span-3"><summary className="cursor-pointer text-sm font-semibold text-emerald-800">Ajustar peso o merma</summary>
-          <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm font-medium text-gray-900">Peso promedio (lb), si lo sabes<input type="number" inputMode="decimal" min="0" step="0.01" value={peso} onChange={(e) => setPeso(e.target.value)} placeholder={lote.pesoLb.toFixed(2)} className={campo} /></label>
-            <label className="grid gap-1 text-sm font-medium text-gray-900">Rendimiento a la báscula del cliente (%)<input type="number" inputMode="decimal" min="1" max="150" step="0.1" value={rend} onChange={(e) => setRend(e.target.value)} className={campo} /><span className="text-xs font-normal text-gray-600">100 % = sin merma. Tu parámetro actual: {rendimientoPct}%.</span></label>
-          </div>
-        </details>
-      </section>
-
-      <section aria-live="polite" className={`rounded-2xl border p-4 ${ESTILO[r.nivel]}`}>
-        <p className="text-lg font-bold">{r.nivel === "pierde" ? "Pierdes con este precio" : r.nivel === "poco" ? "Ganas, pero poco" : r.nivel === "bueno" ? "Buen precio" : "Faltan datos"}</p>
-        <p className="mt-1">{r.mensaje}</p>
+      <section aria-live="polite" className={`rounded-2xl border-2 p-4 ${ESTILO[r.nivel]}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xl font-bold">{r.titulo}</p>
+          {r.conviene && <span className="rounded-full bg-white/80 px-3 py-1 text-sm font-bold">{r.conviene}</span>}
+        </div>
+        <ul className="mt-2 list-disc space-y-1 pl-5">{r.analisis.map((a) => <li key={a}>{a}</li>)}</ul>
         {r.nivel !== "sin-datos" && <div className="mt-3 grid grid-cols-2 gap-2 text-sm tabular-nums sm:grid-cols-4">
           <p>Cobras<br /><strong className="text-base">{usd(r.ingreso)}</strong></p>
           <p>Te cuesta<br /><strong className="text-base">{usd(r.costo)}</strong></p>
           <p>Ganancia<br /><strong className="text-base">{usd(r.ganancia)}</strong></p>
-          <p>Por pollo<br /><strong className="text-base">{usd(r.gananciaPorPollo)}</strong></p>
-          <p>No pierdes desde<br /><strong className="text-base">{usd(r.precioEquilibrio)}/lb</strong></p>
-          <p>Recomendado ({margenObjetivoPct}%)<br /><strong className="text-base">{usd(r.precioRecomendado)}/lb</strong></p>
-          <p>Margen<br /><strong className="text-base">{r.margenPct.toFixed(1)}%</strong></p>
+          <p>Margen<br /><strong className="text-base">{r.margenPct.toFixed(1)} %</strong></p>
         </div>}
       </section>
-      <p className="text-xs text-gray-600">El costo incluye pollitos, alimento entregado, gastos (con su parte de los compartidos y pérdidas) y sanidad registrados hasta hoy. No incluye el alimento que falta hasta el sacrificio.</p>
+
+      <section className="tarjeta p-4">
+        <h2 className="font-semibold text-gray-900">Precios de referencia por libra</h2>
+        <p className="text-sm text-gray-700">Con el costo de hoy y la merma. Tu precio: <strong>{precio ? `${usd(Number(precio))}/lb` : "—"}</strong></p>
+        <div className="mt-2 max-w-full overflow-x-auto">
+          <table className="w-full min-w-max text-sm tabular-nums">
+            <thead><tr className="text-left text-gray-700"><th className="border-b p-2">Ganancia</th><th className="border-b p-2 text-right">Precio por lb</th><th className="border-b p-2 text-right">Ganarías {pollos ? `(${pollos} pollos)` : ""}</th><th className="border-b p-2">Tu precio</th></tr></thead>
+            <tbody>
+              <tr className="text-red-800"><td className="border-b p-2">0 % (no pierdes)</td><td className="border-b p-2 text-right font-semibold">{usd(r.precioEquilibrio)}</td><td className="border-b p-2 text-right">$0.00</td><td className="border-b p-2">{Number(precio) >= r.precioEquilibrio && Number(precio) > 0 ? "✓ lo cubre" : "✗ debajo"}</td></tr>
+              {r.referencias.map((x) => <tr key={x.margen}><td className="border-b p-2">{x.margen} %{x.margen === 20 ? " (mínimo sano)" : ""}</td><td className="border-b p-2 text-right font-semibold">{usd(x.precio)}</td><td className="border-b p-2 text-right">{pollos ? usd(x.ganancia) : "—"}</td><td className="border-b p-2">{x.cumple ? "✓ lo alcanza" : "✗ no llega"}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="tarjeta grid gap-3 p-4 sm:grid-cols-3">
+        <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Peso promedio por pollo</p><p className="text-2xl font-bold tabular-nums text-gray-900">{pesoUsado.toFixed(2)} lb</p><p className="text-xs text-gray-600">{Math.round(pesoUsado * 453.59237)} g · {peso === "" ? lote.fuentePeso : "peso escrito por ti"}</p></div>
+        <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Costo por libra viva hoy</p><p className="text-2xl font-bold tabular-nums text-gray-900">{lote.costoLbVivo ? `$${lote.costoLbVivo.toFixed(3)}` : "—"}</p><p className="text-xs text-gray-600">Invertido {usd(lote.invertido)} ÷ {lbPie.toFixed(0)} lb en pie</p></div>
+        <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Libras</p><p className="text-2xl font-bold tabular-nums text-gray-900">{r.lbVivas.toFixed(2)} lb</p><p className="text-xs text-gray-600">vivas · {r.lbCliente.toFixed(2)} lb en la báscula del cliente</p></div>
+        <details className="sm:col-span-3"><summary className="cursor-pointer text-sm font-semibold text-emerald-800">Ver todos los costos del lote ({usd(lote.invertido)})</summary>
+          <table className="mt-2 w-full text-sm tabular-nums">
+            <tbody>
+              {lote.desglose.map((d) => <tr key={d.categoria}><td className="border-b p-2">{d.categoria}</td><td className="border-b p-2 text-right">{usd(d.monto)}</td><td className="border-b p-2 text-right text-gray-600">{lote.invertido ? ((d.monto / lote.invertido) * 100).toFixed(1) : "0.0"} %</td></tr>)}
+              <tr className="font-bold"><td className="p-2">TOTAL</td><td className="p-2 text-right">{usd(lote.invertido)}</td><td className="p-2 text-right">100 %</td></tr>
+            </tbody>
+          </table>
+          <p className="mt-1 text-xs text-gray-600">Incluye pollitos, alimento entregado, sanidad y todas las categorías de gastos del lote (propios y su parte de los compartidos: mano de obra, transporte, luz, gas, cama, pérdidas y otros).</p>
+        </details>
+        <details className="sm:col-span-3"><summary className="cursor-pointer text-sm font-semibold text-emerald-800">Ajustar peso o merma</summary>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-sm font-medium text-gray-900">Peso promedio (lb), si lo sabes<input type="number" inputMode="decimal" min="0" step="0.01" value={peso} onChange={(e) => setPeso(e.target.value)} placeholder={lote.pesoLb.toFixed(2)} className={campo} /></label>
+            <label className="grid gap-1 text-sm font-medium text-gray-900">Rendimiento a la báscula del cliente (%)<input type="number" inputMode="decimal" min="1" max="150" step="0.1" value={rend} onChange={(e) => setRend(e.target.value)} className={campo} /><span className="text-xs font-normal text-gray-600">100 % = sin merma. Tu parámetro actual: {rendimientoPct} %.</span></label>
+          </div>
+        </details>
+      </section>
+      <p className="text-xs text-gray-600">El costo es todo lo registrado hasta hoy. No incluye el alimento que falta hasta el sacrificio: si vendes más adelante, el costo por libra cambiará.</p>
     </div>
   );
 }

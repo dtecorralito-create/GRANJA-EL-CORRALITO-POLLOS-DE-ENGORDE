@@ -22,7 +22,7 @@ export default async function PaginaSimulador({ searchParams }: { searchParams: 
         supabase.from("pesaje_individual").select("id_lote,peso_vivo_lb,fecha_pesaje").in("id_lote", ids).eq("es_outlier", false).is("lote_faena", null),
         supabase.from("control_peso").select("id_lote,fecha,edad_dias,peso_prom_lb").in("id_lote", ids).order("fecha"),
         supabase.from("v_entregas_alimento").select("id_lote,cantidad_lb,costo_lb").in("id_lote", ids),
-        supabase.from("gastos_lote").select("id_lote,monto").in("id_lote", ids),
+        supabase.from("gastos_lote").select("id_lote,monto,categoria").in("id_lote", ids),
         supabase.from("v_sanidad_admin").select("id_lote,monto_usd").in("id_lote", ids),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }];
@@ -49,12 +49,20 @@ export default async function PaginaSimulador({ searchParams }: { searchParams: 
       peso = refEn(edadHoy);
       fuente = "Curva de referencia (sin pesajes)";
     }
-    const invertido = n(l.costo_pollito_total)
-      + (entregas ?? []).filter((x) => x.id_lote === l.id_lote).reduce((s, x) => s + n(x.cantidad_lb) * n(x.costo_lb), 0)
-      + (gastos ?? []).filter((x) => x.id_lote === l.id_lote).reduce((s, x) => s + n(x.monto), 0)
-      + (sanidad ?? []).filter((x) => x.id_lote === l.id_lote).reduce((s, x) => s + n(x.monto_usd), 0);
+    // Todos los costos del lote: pollitos, alimento, sanidad y CADA categoría de gastos (propios y compartidos).
+    const cat = new Map<string, number>([
+      ["Pollitos", n(l.costo_pollito_total)],
+      ["Alimento", (entregas ?? []).filter((x) => x.id_lote === l.id_lote).reduce((s, x) => s + n(x.cantidad_lb) * n(x.costo_lb), 0)],
+      ["Sanidad", (sanidad ?? []).filter((x) => x.id_lote === l.id_lote).reduce((s, x) => s + n(x.monto_usd), 0)],
+    ]);
+    for (const g of (gastos ?? []).filter((x) => x.id_lote === l.id_lote)) {
+      const c = String(g.categoria || "Otros");
+      cat.set(c, (cat.get(c) ?? 0) + n(g.monto));
+    }
+    const desglose = [...cat].map(([categoria, monto]) => ({ categoria, monto: Math.round(monto * 100) / 100 })).filter((d) => d.monto !== 0).sort((a, b) => b.monto - a.monto);
+    const invertido = [...cat.values()].reduce((s, v) => s + v, 0);
     const lbVivas = vivas * peso;
-    return { id: l.id_lote, galpon: l.galpon ?? "", dia: edadHoy, vivas, pesoLb: Math.round(peso * 100) / 100, fuentePeso: fuente, invertido: Math.round(invertido * 100) / 100, costoLbVivo: lbVivas > 0 ? invertido / lbVivas : 0 };
+    return { id: l.id_lote, galpon: l.galpon ?? "", dia: edadHoy, vivas, pesoLb: Math.round(peso * 100) / 100, fuentePeso: fuente, invertido: Math.round(invertido * 100) / 100, costoLbVivo: lbVivas > 0 ? invertido / lbVivas : 0, desglose };
   });
 
   return (
@@ -64,7 +72,7 @@ export default async function PaginaSimulador({ searchParams }: { searchParams: 
         <p className="mt-1 text-gray-700">Escribe el precio por libra y cuántos pollos vas a vender: te digo cuánto pesan, cuánto ganas y qué precio te conviene, con los datos más recientes del lote.</p>
       </header>
       {datos.length
-        ? <SimuladorPrecio lotes={datos} loteInicial={q.lote} precioInicial={p.PRECIO_LB_DEFAULT ?? 0} rendimientoPct={p.RENDIMIENTO_PCT ?? 90} margenObjetivoPct={p.MARGEN_OBJETIVO_PCT ?? 20} />
+        ? <SimuladorPrecio lotes={datos} loteInicial={q.lote} precioInicial={p.PRECIO_LB_DEFAULT ?? 0} rendimientoPct={p.RENDIMIENTO_PCT ?? 90} />
         : <p className="tarjeta p-4 text-gray-700">No hay lotes activos para simular.</p>}
     </main>
   );
