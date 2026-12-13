@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirUsuario } from "@/lib/auth";
+import { calcularCobro, type ModoCobro } from "@/lib/venta-cobro";
 import { GRAMOS_POR_LIBRA, validarVenta } from "@/lib/ventas";
 
 function valor(formData: FormData, nombre: string): string {
@@ -29,7 +30,11 @@ export async function crearVenta(formData: FormData) {
   const pesoTotal = Number(valor(formData, "peso_total"));
   const peso = modoPesos === "aves" ? pesos.reduce((suma, valor) => suma + valor, 0) : unidad === "g" ? pesoTotal / GRAMOS_POR_LIBRA : pesoTotal;
   const { data: parametro } = await supabase.from("parametros").select("valor").eq("nombre", "PRECIO_LB_DEFAULT").maybeSingle();
-  const precio = perfil.rol === "admin" ? Number(valor(formData, "precio")) : Number(parametro?.valor ?? 0);
+  // Forma de cobro (admin): por libra, importe total o por pollo. Con importe o por pollo el total es exacto
+  // y el precio por libra es el promedio (total ÷ libras).
+  const modoCobro = perfil.rol === "admin" ? (valor(formData, "modo_cobro") as ModoCobro) || "libra" : "libra";
+  const cobro = calcularCobro(modoCobro, { libras: peso, aves, precioLb: perfil.rol === "admin" ? Number(valor(formData, "precio")) : Number(parametro?.valor ?? 0), importe: Number(valor(formData, "importe_total")), precioPollo: Number(valor(formData, "precio_pollo")) });
+  const precio = cobro.precioLb;
   const errorValidacion = validarVenta(aves, peso, precio);
   if (errorValidacion) redirigirError(idLote, errorValidacion, valor(formData, "id_operacion"));
   const idVenta = `V-${crypto.randomUUID()}`;
@@ -48,6 +53,7 @@ export async function crearVenta(formData: FormData) {
     p_obs: valor(formData, "obs") || null,
     p_entregado: valor(formData, "entregado") === "si",
     p_pesos: modoPesos === "aves" ? pesos : null,
+    p_importe_total: cobro.importeExacto,
   } as never);
   if (error) redirigirError(idLote, error.message, valor(formData, "id_operacion"));
   revalidatePath(`/lotes/${encodeURIComponent(idLote)}/ventas`);
