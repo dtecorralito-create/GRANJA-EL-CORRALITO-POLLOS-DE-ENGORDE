@@ -3,6 +3,7 @@
 import { exigirUsuario } from "@/lib/auth";
 import { edadOperacion, referencia } from "@/lib/operacion-diaria";
 import { hoyGranja } from "@/lib/lotes";
+import { analizarPesos } from "@/lib/analisis-pesos";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -12,9 +13,14 @@ export async function guardarControlPeso(form: FormData) {
   const idControl = String(form.get("id_control") ?? "");
   const fecha = String(form.get("fecha") ?? "");
   const ruta = `/lotes/${encodeURIComponent(idLote)}/control/pesos`;
-  const muestra = Number(form.get("aves_muestra"));
-  const cantidad = Number(form.get("peso_total"));
-  const unidad = form.get("unidad") === "g" ? "g" : "lb";
+  // Si viene una lista de pesos individuales, la muestra, el total, la uniformidad y el CV salen de ella.
+  let lista: number[] = [];
+  try { lista = JSON.parse(String(form.get("lista_pesos") ?? "[]")); } catch { lista = []; }
+  lista = Array.isArray(lista) ? lista.map(Number).filter((n) => Number.isFinite(n) && n > 0 && n < 30) : [];
+  const analisis = lista.length ? analizarPesos(lista) : null;
+  const muestra = analisis ? analisis.n : Number(form.get("aves_muestra"));
+  const cantidad = analisis ? lista.reduce((s, n) => s + n, 0) : Number(form.get("peso_total"));
+  const unidad = analisis ? "lb" : form.get("unidad") === "g" ? "g" : "lb";
   const totalLb = unidad === "g" ? cantidad / 453.59237 : cantidad;
   const promedio = totalLb / muestra;
   const confirmado = form.get("confirmado") === "si";
@@ -47,6 +53,8 @@ export async function guardarControlPeso(form: FormData) {
     peso_prom_lb: promedio,
     peso_ref_lb: pesoRef,
     desviacion_pct: desviacion,
+    uniformidad_pct: analisis && analisis.n >= 2 ? analisis.uniformidad : null,
+    cv_pct: analisis && analisis.n >= 2 ? analisis.cv : null,
     obs: String(form.get("obs") ?? "").trim() || null,
     created_by: perfil.id,
   });

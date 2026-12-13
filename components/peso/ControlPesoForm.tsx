@@ -27,6 +27,8 @@ type Props = {
     peso_prom_lb: number | null;
     peso_ref_lb: number | null;
     desviacion_pct: number | null;
+    uniformidad_pct?: number | null;
+    cv_pct?: number | null;
     obs: string | null;
   }[];
   avesVivas: number;
@@ -108,6 +110,7 @@ export default function ControlPesoForm(props: Props) {
             <h3 className="font-semibold">{fmtFecha(control.fecha)} · día {control.edad_dias ?? "—"}</h3>
             <p>Promedio: {fmtPeso(Number(control.peso_prom_lb ?? 0))}</p>
             <p>Esperado: {control.peso_ref_lb == null ? "Sin curva" : fmtPeso(Number(control.peso_ref_lb))} · Desvío: {control.desviacion_pct == null ? "—" : `${desviacion.toFixed(1)}%`}</p>
+            {control.uniformidad_pct != null && <p>Uniformidad: {Number(control.uniformidad_pct).toFixed(1)} %{control.cv_pct != null ? ` · CV ${Number(control.cv_pct).toFixed(1)} %` : ""} · {control.aves_muestra ?? "—"} aves pesadas</p>}
             <Semaforo estado={estado} />
             <p>GDP: {gdp.toFixed(3)} lb/día ({Math.round(gdp * 453.59237)} g/día) · Biomasa: {biomasa.toFixed(1)} lb</p>
             <p>Proyección a {props.objetivo} lb: {diasObjetivo == null ? "sin ganancia; no se puede proyectar" : diasObjetivo === 0 ? "objetivo alcanzado" : `~${diasObjetivo} días`}</p>
