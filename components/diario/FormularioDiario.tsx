@@ -6,7 +6,7 @@ import { Aviso, Boton, Campo, CampoNumero, Tarjeta } from "@/components/ui";
 import { guardarDiario, type EstadoDiario } from "@/app/lotes/[id]/control/diario/actions";
 
 const inicial: EstadoDiario = {};
-const tipos = ["Preinicial", "Inicial", "Crecimiento", "Engorde", "Finalizador"] as const;
+const tipos = ["Preinicial", "Inicial", "Crecimiento", "Engorde", "Finalizador", "Maíz quebrado"] as const;
 
 export function FormularioDiario({ idLote, hoy, idRegistro, activo, stock, tipoInicial }: { idLote: string; hoy: string; idRegistro: string; activo: boolean; stock: Record<string, number>; tipoInicial: string }) {
   const [estado, accion, pendiente] = useActionState(guardarDiario, inicial);

@@ -1,4 +1,4 @@
-export const TIPOS_ALIMENTO = ["Preinicial", "Inicial", "Crecimiento", "Engorde", "Finalizador"] as const;
+export const TIPOS_ALIMENTO = ["Preinicial", "Inicial", "Crecimiento", "Engorde", "Finalizador", "Maíz quebrado"] as const;
 export const LIBRAS_POR_BULTO = 100;
 export const GRAMOS_POR_LIBRA = 453.59237;
 
