@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { simularPrecio } from "@/lib/simulador-precio";
 
-export type LoteSimulador = { id: string; galpon: string; dia: number; vivas: number; pesoLb: number; fuentePeso: string; invertido: number; costoLbVivo: number; desglose: { categoria: string; monto: number }[] };
+export type LoteSimulador = { id: string; galpon: string; dia: number; vivas: number; pesoLb: number; fuentePeso: string; invertido: number; costoLbVivo: number; lbVendidas?: number; desglose: { categoria: string; monto: number }[] };
 
 const usd = (v: number) => `$${v.toFixed(2)}`;
 const ESTILO = {
@@ -21,9 +21,12 @@ export function SimuladorPrecio({ lotes, loteInicial, precioInicial, rendimiento
   const [precio, setPrecio] = useState(precioInicial ? String(precioInicial) : "");
   const [pollos, setPollos] = useState("");
   const [peso, setPeso] = useState("");
-  const [rend, setRend] = useState(String(rendimientoPct));
+  // Pollo vivo: el cliente pesa el pollo vivo (sin merma). Procesado: aplica el rendimiento (merma).
+  const [tipo, setTipo] = useState<"Vivo" | "Procesado">("Vivo");
+  const [rend, setRend] = useState(String(rendimientoPct && rendimientoPct < 100 ? rendimientoPct : 77));
+  const rendUsado = tipo === "Vivo" ? 100 : Number(rend) || 100;
   const pesoUsado = peso === "" ? lote.pesoLb : Number(peso);
-  const r = useMemo(() => simularPrecio({ precioLb: Number(precio) || 0, pollos: Number(pollos) || 0, pesoVivoLb: pesoUsado || 0, costoLbVivo: lote.costoLbVivo, rendimientoPct: Number(rend) || 100 }), [precio, pollos, pesoUsado, lote.costoLbVivo, rend]);
+  const r = useMemo(() => simularPrecio({ precioLb: Number(precio) || 0, pollos: Number(pollos) || 0, pesoVivoLb: pesoUsado || 0, costoLbVivo: lote.costoLbVivo, rendimientoPct: rendUsado }), [precio, pollos, pesoUsado, lote.costoLbVivo, rendUsado]);
   const campo = "min-h-12 w-full rounded-xl border border-gray-300 bg-white px-3 text-base tabular-nums";
   const lbPie = lote.vivas * lote.pesoLb;
 
@@ -35,6 +38,7 @@ export function SimuladorPrecio({ lotes, loteInicial, precioInicial, rendimiento
             {lotes.map((l) => <option key={l.id} value={l.id}>{l.id}{l.galpon ? ` · ${l.galpon}` : ""} · día {l.dia} · {l.vivas} aves</option>)}
           </select>
         </label>
+        <fieldset className="sm:col-span-2"><legend className="font-medium text-gray-900">¿Cómo vendes?</legend><div className="mt-1 flex flex-wrap gap-2">{(["Vivo", "Procesado"] as const).map((t) => <label key={t} className={`cursor-pointer rounded-full border px-4 py-2 ${tipo === t ? "border-emerald-600 bg-emerald-50 font-semibold" : "border-gray-300"}`}><input type="radio" className="sr-only" checked={tipo === t} onChange={() => setTipo(t)} />{t === "Vivo" ? "🐔 Pollo vivo" : `🔪 Procesado (${Number(rend) || 100} % llega al cliente)`}</label>)}</div></fieldset>
         <label className="grid gap-1 font-medium text-gray-900">Precio de venta por libra (USD)
           <input type="number" inputMode="decimal" min="0" step="0.01" value={precio} onChange={(e) => setPrecio(e.target.value)} className={campo} />
         </label>
@@ -74,7 +78,7 @@ export function SimuladorPrecio({ lotes, loteInicial, precioInicial, rendimiento
 
       <section className="tarjeta grid gap-3 p-4 sm:grid-cols-3">
         <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Peso promedio por pollo</p><p className="text-2xl font-bold tabular-nums text-gray-900">{pesoUsado.toFixed(2)} lb</p><p className="text-xs text-gray-600">{Math.round(pesoUsado * 453.59237)} g · {peso === "" ? lote.fuentePeso : "peso escrito por ti"}</p></div>
-        <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Costo por libra viva hoy</p><p className="text-2xl font-bold tabular-nums text-gray-900">{lote.costoLbVivo ? `$${lote.costoLbVivo.toFixed(3)}` : "—"}</p><p className="text-xs text-gray-600">Invertido {usd(lote.invertido)} ÷ {lbPie.toFixed(0)} lb en pie</p></div>
+        <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Costo por libra viva hoy</p><p className="text-2xl font-bold tabular-nums text-gray-900">{lote.costoLbVivo ? `$${lote.costoLbVivo.toFixed(3)}` : "—"}</p><p className="text-xs text-gray-600">Invertido {usd(lote.invertido)} ÷ {(lbPie + (lote.lbVendidas ?? 0)).toFixed(0)} lb ({lbPie.toFixed(0)} en pie{lote.lbVendidas ? ` + ${lote.lbVendidas.toFixed(0)} ya vendidas` : ""})</p></div>
         <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Libras</p><p className="text-2xl font-bold tabular-nums text-gray-900">{r.lbVivas.toFixed(2)} lb</p><p className="text-xs text-gray-600">vivas · {r.lbCliente.toFixed(2)} lb en la báscula del cliente</p></div>
         <details className="sm:col-span-3"><summary className="cursor-pointer text-sm font-semibold text-emerald-800">Ver todos los costos del lote ({usd(lote.invertido)})</summary>
           <table className="mt-2 w-full text-sm tabular-nums">
@@ -88,7 +92,7 @@ export function SimuladorPrecio({ lotes, loteInicial, precioInicial, rendimiento
         <details className="sm:col-span-3"><summary className="cursor-pointer text-sm font-semibold text-emerald-800">Ajustar peso o merma</summary>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-sm font-medium text-gray-900">Peso promedio (lb), si lo sabes<input type="number" inputMode="decimal" min="0" step="0.01" value={peso} onChange={(e) => setPeso(e.target.value)} placeholder={lote.pesoLb.toFixed(2)} className={campo} /></label>
-            <label className="grid gap-1 text-sm font-medium text-gray-900">Rendimiento a la báscula del cliente (%)<input type="number" inputMode="decimal" min="1" max="150" step="0.1" value={rend} onChange={(e) => setRend(e.target.value)} className={campo} /><span className="text-xs font-normal text-gray-600">100 % = sin merma. Tu parámetro actual: {rendimientoPct} %.</span></label>
+            {tipo === "Procesado" ? <label className="grid gap-1 text-sm font-medium text-gray-900">Rendimiento del pollo procesado (%)<input type="number" inputMode="decimal" min="1" max="100" step="0.1" value={rend} onChange={(e) => setRend(e.target.value)} className={campo} /><span className="text-xs font-normal text-gray-600">Lo que queda después de la merma (77 % = pierde 23 %). Tu último rendimiento real: {rendimientoPct} %.</span></label> : <p className="text-sm text-gray-600">Pollo vivo: el cliente paga el peso vivo, no hay merma.</p>}
           </div>
         </details>
       </section>

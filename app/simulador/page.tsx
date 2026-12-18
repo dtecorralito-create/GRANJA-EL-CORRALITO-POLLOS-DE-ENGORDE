@@ -17,15 +17,16 @@ export default async function PaginaSimulador({ searchParams }: { searchParams: 
   ]);
   const p = Object.fromEntries((parametros ?? []).map((x) => [x.nombre, n(x.valor)]));
   const ids = (lotes ?? []).map((l) => l.id_lote);
-  const [{ data: preventa }, { data: controles }, { data: entregas }, { data: gastos }, { data: sanidad }] = ids.length
+  const [{ data: preventa }, { data: controles }, { data: entregas }, { data: gastos }, { data: sanidad }, { data: ventas }] = ids.length
     ? await Promise.all([
         supabase.from("pesaje_individual").select("id_lote,peso_vivo_lb,fecha_pesaje").in("id_lote", ids).eq("es_outlier", false).is("lote_faena", null),
         supabase.from("control_peso").select("id_lote,fecha,edad_dias,peso_prom_lb").in("id_lote", ids).order("fecha"),
         supabase.from("v_entregas_alimento").select("id_lote,cantidad_lb,costo_lb").in("id_lote", ids),
         supabase.from("gastos_lote").select("id_lote,monto,categoria").in("id_lote", ids),
         supabase.from("v_sanidad_admin").select("id_lote,monto_usd").in("id_lote", ids),
+        supabase.from("v_ventas_admin").select("id_lote,peso_pesado_lb,peso_vivo_ref_lb").in("id_lote", ids).eq("estado_venta", "Autorizada"),
       ])
-    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }];
 
   const datos: LoteSimulador[] = (lotes ?? []).map((l) => {
     const vivas = n(resumenes?.find((r) => r.id_lote === l.id_lote)?.aves_vivas);
@@ -62,7 +63,9 @@ export default async function PaginaSimulador({ searchParams }: { searchParams: 
     const desglose = [...cat].map(([categoria, monto]) => ({ categoria, monto: Math.round(monto * 100) / 100 })).filter((d) => d.monto !== 0).sort((a, b) => b.monto - a.monto);
     const invertido = [...cat.values()].reduce((s, v) => s + v, 0);
     const lbVivas = vivas * peso;
-    return { id: l.id_lote, galpon: l.galpon ?? "", dia: edadHoy, vivas, pesoLb: Math.round(peso * 100) / 100, fuentePeso: fuente, invertido: Math.round(invertido * 100) / 100, costoLbVivo: lbVivas > 0 ? invertido / lbVivas : 0, desglose };
+    // Las aves ya vendidas también se produjeron con lo invertido: sus libras cuentan para el costo por libra.
+    const lbVendidas = (ventas ?? []).filter((x) => x.id_lote === l.id_lote).reduce((s, x) => s + (n(x.peso_vivo_ref_lb) > 0 ? n(x.peso_vivo_ref_lb) : n(x.peso_pesado_lb)), 0);
+    return { id: l.id_lote, galpon: l.galpon ?? "", dia: edadHoy, vivas, pesoLb: Math.round(peso * 100) / 100, fuentePeso: fuente, invertido: Math.round(invertido * 100) / 100, costoLbVivo: lbVivas + lbVendidas > 0 ? invertido / (lbVivas + lbVendidas) : 0, lbVendidas, desglose };
   });
 
   return (
