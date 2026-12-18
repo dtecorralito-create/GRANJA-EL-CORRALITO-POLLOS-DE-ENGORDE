@@ -36,7 +36,7 @@ export function CalculadoraInversion({ lotes, curvas, bultoLb, precioLbVenta, bo
   const [usarBodega, setUsarBodega] = useState(true);
   const [maizLb, setMaizLb] = useState("");
   const [maizPrecio, setMaizPrecio] = useState(costoBodega("Maíz quebrado") ? costoBodega("Maíz quebrado").toFixed(3) : "");
-  const [manoSemana, setManoSemana] = useState("");
+  const [manoObra, setManoObra] = useState("");
   const [otros, setOtros] = useState<Record<string, string>>({});
   const [pesoManual, setPesoManual] = useState("");
   const [modoMerma, setModoMerma] = useState<"menudencias" | "canal" | "real" | "otra">(mermaReal ? "real" : "menudencias");
@@ -55,7 +55,8 @@ export function CalculadoraInversion({ lotes, curvas, bultoLb, precioLbVenta, bo
   const pesoSugerido = lote?.ultimoPeso && refPeso(lote.ultimoPeso.edad) > 0 ? lote.ultimoPeso.pesoLb * refPeso(sacrificio) / refPeso(lote.ultimoPeso.edad) : refPeso(sacrificio);
   const pesoVivo = pesoManual ? num(pesoManual) : pesoSugerido;
   const mermaPct = modoMerma === "menudencias" ? 21.5 : modoMerma === "canal" ? 26.5 : modoMerma === "real" ? (mermaReal ?? 21.5) : num(mermaOtra);
-  const semanas = Math.max(0, Math.ceil((sacrificio - diaDesde + 1) / 7));
+  // La mano de obra se paga una sola vez, al cierre del lote.
+  const manoYaPagada = lote?.desglose.find((d) => d.categoria === "Mano de obra")?.monto ?? 0;
 
   const etapasLb = useMemo(() => alimentoPorEtapa(curva, diaDesde, sacrificio, avesPromedio(avesInicio, mortalidadPct)), [curva, diaDesde, sacrificio, avesInicio, mortalidadPct]);
   const precioDe = (etapa: string) => { const t = tipos[etapa] ?? etapa; return precios[etapa] !== undefined ? num(precios[etapa]) : costoBodega(t) || costoPorDefecto; };
@@ -65,7 +66,7 @@ export function CalculadoraInversion({ lotes, curvas, bultoLb, precioLbVenta, bo
   ];
   const stock = usarBodega ? Object.fromEntries(bodega.map((b) => [b.tipo, b.saldoLb])) : {};
   const compras = planCompras(filasCompra, stock, bultoLb);
-  const otrosLista = [{ concepto: `Mano de obra (${semanas} semanas)`, monto: num(manoSemana) * semanas }, ...OTROS.map((c) => ({ concepto: c, monto: num(otros[c] ?? "") }))].filter((o) => o.monto > 0);
+  const otrosLista = [{ concepto: "Mano de obra (pago al cierre)", monto: num(manoObra) }, ...OTROS.map((c) => ({ concepto: c, monto: num(otros[c] ?? "") }))].filter((o) => o.monto > 0);
   const esc: Escenario[] = escenarios.map((e) => ({ aves: Math.round(num(e.aves)), tipo: e.tipo, precioLb: num(e.precio) }));
   const r = calcularInversion({
     yaInvertido: lote?.invertido ?? 0, costoPollitos: lote ? 0 : avesInicio * num(precioPollitoTxt), alimento: compras, otros: otrosLista,
@@ -122,7 +123,7 @@ export function CalculadoraInversion({ lotes, curvas, bultoLb, precioLbVenta, bo
     <div className="tarjeta space-y-3 p-4 sm:p-6">
       <h2 className="text-lg font-semibold">3. Mano de obra y otros costos {lote ? "(lo que falta)" : ""}</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label className={etiqueta}>Mano de obra por semana (USD)<input className={campo} type="number" min="0" step="0.01" inputMode="decimal" value={manoSemana} onChange={(e) => setManoSemana(e.target.value)} placeholder="0.00" /><span className="text-xs text-gray-500">× {semanas} semanas = {usd(num(manoSemana) * semanas)}</span></label>
+        <label className={etiqueta}>Mano de obra (pago al cierre del lote, USD)<input className={campo} type="number" min="0" step="0.01" inputMode="decimal" value={manoObra} onChange={(e) => setManoObra(e.target.value)} placeholder="0.00" /><span className="text-xs text-gray-500">{manoYaPagada > 0 ? `Ya registrado en el lote: ${usd(manoYaPagada)}. Pon aquí solo lo que falta pagar.` : "Un solo pago por todo el lote."}</span></label>
         {OTROS.map((c) => <label key={c} className={etiqueta}>{c} (USD)<input className={campo} type="number" min="0" step="0.01" inputMode="decimal" value={otros[c] ?? ""} onChange={(e) => setOtros((a) => ({ ...a, [c]: e.target.value }))} placeholder="0.00" /></label>)}
       </div>
       {lote && lote.desglose.length > 0 && <details className="rounded-lg bg-gray-50 p-3 text-sm"><summary className="cursor-pointer font-medium">Ya invertido en el lote: {usd(lote.invertido)}</summary><ul className="mt-2 grid gap-1 sm:grid-cols-2">{lote.desglose.map((d) => <li key={d.categoria} className="flex justify-between gap-2 tabular-nums"><span>{d.categoria}</span><span>{usd(d.monto)}</span></li>)}</ul></details>}
