@@ -34,3 +34,12 @@ describe("KPIs completos del lote", () => {
     expect(puntosDkpi(2.7, 2.3, 2.5)).toBe(0);
   });
 });
+
+describe("score con ventas de pollo vivo", () => {
+  it("el peso de una venta de pollo vivo cuenta como peso en pie", () => {
+    const k = calcularDkpis({ ...base, ventas: [{ fecha: "2026-01-01", aves: 10, pesoClienteLb: 70, pesoVivoLb: null, real: false, ingreso: 100, precioLb: 1.43 }] });
+    expect(k.resumen.lbProducidas).toBe(70 + 190);
+    const peso = k.score.detalle.find((x) => x.clave === "PESO");
+    expect(peso?.puntos).toBeGreaterThan(0);
+  });
+});

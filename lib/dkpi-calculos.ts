@@ -25,7 +25,8 @@ export function calcularDkpis(input: {
   const ventas = input.ventas;
   const avesVendidas = ventas.reduce((s, v) => s + v.aves, 0);
   const lbCliente = ventas.reduce((s, v) => s + v.pesoClienteLb, 0);
-  const lbVivoVend = ventas.reduce((s, v) => s + (v.pesoVivoLb ?? 0), 0);
+  // Pollo vivo: el peso pesado ya es peso en pie. Procesado: peso vivo del preventa (si falta, el del cliente).
+  const lbVivoVend = ventas.reduce((s, v) => s + (v.pesoVivoLb ?? v.pesoClienteLb), 0);
   const ingreso = ventas.reduce((s, v) => s + v.ingreso, 0);
   const pesoActual = input.pesos.at(-1)?.peso ?? input.pesoInicial;
   const pesoFinal = avesVendidas > 0 && lbVivoVend > 0 ? lbVivoVend / avesVendidas : pesoActual;
@@ -67,12 +68,18 @@ export function calcularDkpis(input: {
     const ventasHastaFecha = ventas.filter((v) => v.fecha <= x.fecha).reduce((s, v) => s + v.aves, 0);
     return { fecha: x.fecha, edad: x.edad, peso: x.peso, esperado: x.esperado, biomasa: x.peso * Math.max(0, input.avesIniciales - bajasHastaFecha - ventasHastaFecha) };
   });
+  // Con el lote abierto y ventas parciales, el score valora las aves en pie al precio promedio vendido;
+  // si no, la rentabilidad sale negativa solo porque falta vender.
+  const precioLbVendido = DIV(ingreso, lbVivoVend);
+  const ingresoScore = ingreso + (input.cerrado ? 0 : lbEnPie * precioLbVendido);
+  const rentabilidadScore = DIV(ingresoScore - costoTotal, costoTotal) * 100;
+  const margenLbScore = DIV(ingresoScore - costoTotal, lbCliente + (input.cerrado ? 0 : lbEnPie));
   const scoreItems = [
-    ["RENT", "Rentabilidad", rentabilidad, p.RENT_VERDE ?? 25, p.RENT_ROJO ?? 15, ventas.length > 0, "Mejora el precio de venta o reduce costos."],
+    ["RENT", "Rentabilidad", rentabilidadScore, p.RENT_VERDE ?? 25, p.RENT_ROJO ?? 15, ventas.length > 0, "Mejora el precio de venta o reduce costos."],
     ["ICA", "ICA", ica, p.ICA_VERDE ?? 2.3, p.ICA_ROJO ?? 2.5, ica > 0, "Revisa desperdicio, calidad de alimento y conversión."],
     ["VIAB", "Viabilidad", viabilidad, p.VIAB_VERDE ?? 96, p.VIAB_ROJO ?? 94, true, "Refuerza bioseguridad, ventilación y atención temprana."],
     ["COSTO_LB", "Costo por libra", costoLb, p.COSTOLB_VERDE ?? 0.66, p.COSTOLB_ROJO ?? 0.75, costoLb > 0, "Compara costo de alimento y gastos por libra."],
-    ["MARGEN_LB", "Margen por libra", margenLb, p.MARGENLB_VERDE ?? 0.3, p.MARGENLB_ROJO ?? 0.2, ventas.length > 0, "Negocia precio y evita pérdidas de peso."],
+    ["MARGEN_LB", "Margen por libra", margenLbScore, p.MARGENLB_VERDE ?? 0.3, p.MARGENLB_ROJO ?? 0.2, ventas.length > 0, "Negocia precio y evita pérdidas de peso."],
     ["PESO", "Peso promedio", pesoFinal, p.PESO_OBJETIVO_LB ?? 6, (p.PESO_OBJETIVO_LB ?? 6) * 0.85, pesoFinal > 0, "Ajusta alimentación y manejo para llegar al peso objetivo."],
     ["PCT_ALI", "% Alimento", pctAlimento, p.PCTALI_VERDE ?? 72, p.PCTALI_ROJO ?? 78, pctAlimento > 0, "Reduce desperdicio y revisa el costo de compra."],
   ] as const;
