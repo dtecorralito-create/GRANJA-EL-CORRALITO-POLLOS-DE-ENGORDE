@@ -32,6 +32,8 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
   const [modoCobro, setModoCobro] = useState<ModoCobro>("libra");
   const [importe, setImporte] = useState("");
   const [precioPollo, setPrecioPollo] = useState("");
+  const [envio, setEnvio] = useState("");
+  const envioNum = num(envio);
 
   const procesado = tipo === "Procesado";
   const filasUsadas = filas.filter((f) => num(f.vivo) > 0 || num(f.cliente) > 0);
@@ -114,6 +116,7 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
       <fieldset className="grupo-chips campo-completo"><legend>Cómo cobras</legend><div className="chips">{MODOS_COBRO.map((m) => <label className="chip-opcion" key={m.valor}><input type="radio" name="modo_cobro" value={m.valor} checked={modoCobro === m.valor} onChange={() => setModoCobro(m.valor)} /><span>{m.texto}</span></label>)}</div></fieldset>
       {modoCobro === "libra" && <CampoNumero etiqueta="Precio por libra" unidad="USD/lb" name="precio" type="number" min="0.01" step="0.01" inputMode="decimal" value={precio} onChange={(e) => setPrecio(e.target.value)} required />}
       {modoCobro === "importe" && <CampoNumero etiqueta="Importe total cobrado" unidad="USD" name="importe_total" type="number" min="0.01" step="0.01" inputMode="decimal" value={importe} onChange={(e) => setImporte(e.target.value)} required />}
+      <CampoNumero etiqueta="Envío (opcional)" unidad="USD" name="envio" type="number" min="0" step="0.01" inputMode="decimal" value={envio} onChange={(e) => setEnvio(e.target.value)} placeholder="0.00" />
       {modoCobro === "pollo" && <CampoNumero etiqueta="Precio por pollo" unidad="USD/ave" name="precio_pollo" type="number" min="0.01" step="0.01" inputMode="decimal" value={precioPollo} onChange={(e) => setPrecioPollo(e.target.value)} required />}
     </>}
     <Chips etiqueta="Forma de pago" name="forma_pago" opciones={["Efectivo", "Transferencia", "Crédito"]} />
@@ -123,7 +126,7 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
       <Campo etiqueta="Observación"><input name="obs" /></Campo>
       <label className="campo-completo flex min-h-12 items-center gap-3"><input className="h-5 w-5" type="checkbox" name="entregado" value="si" defaultChecked /><span><strong>Sí, entregado</strong><small className="block text-slate-600">Marca No si es un encargo pagado o registrado que aún no se entrega; aparecerá en el filtro Por entregar.</small></span></label>
     </div></details>
-    {admin && <section className="campo-completo" aria-live="polite"><h3>Total a cobrar</h3><p className="kpi-grande">{moneda(cobro.total)}</p><p>{pesoLb.toFixed(2)} lb · {Math.round(pesoLb * GRAMOS_POR_LIBRA)} g{procesado ? ` · ${avesProc} aves` : ""}</p><p><strong>Precio promedio: {pesoLb > 0 ? `$${cobro.precioLb.toFixed(4)} por lb` : "escribe el peso"}</strong>{modoCobro === "pollo" && avesNum > 0 ? ` · ${avesNum} pollos × $${(Number(precioPollo) || 0).toFixed(2)}` : ""}</p>
+    {admin && <section className="campo-completo" aria-live="polite"><h3>Total a cobrar</h3><p className="kpi-grande">{moneda(cobro.total + envioNum)}</p>{envioNum > 0 && <p className="tabular-nums">Pollo {moneda(cobro.total)} + envío {moneda(envioNum)}</p>}<p>{pesoLb.toFixed(2)} lb · {Math.round(pesoLb * GRAMOS_POR_LIBRA)} g{procesado ? ` · ${avesProc} aves` : ""}</p><p><strong>Precio promedio: {pesoLb > 0 ? `$${cobro.precioLb.toFixed(4)} por lb` : "escribe el peso"}</strong>{modoCobro === "pollo" && avesNum > 0 ? ` · ${avesNum} pollos × $${(Number(precioPollo) || 0).toFixed(2)}` : ""}</p>
       {!procesado ? <Aviso tipo="exito">Pollo vivo: el cliente pesa el mismo pollo vivo, no hay merma.</Aviso> : totalVivo > 0 && pesoLb > 0 ? <div><p>Peso vivo: {totalVivo.toFixed(2)} lb · Merma: {Number(merma.mermaLb).toFixed(2)} lb ({Number(merma.mermaG).toFixed(0)} g), {Number(merma.mermaPct).toFixed(1)}% · Rendimiento: {Number(merma.rendimientoPct).toFixed(1)}%</p><p><span className={`semaforo semaforo-${semaforo.toLowerCase()}`}>{semaforo}</span></p></div> : <Aviso tipo="exito">Escribe el peso vivo y el peso al cliente para ver la merma.</Aviso>}
     </section>}
     <div className="campo-completo venta-formulario-pie"><Boton className="w-full" type="submit" disabled={procesado && (avesProc === 0 || faltanPesos)}>Guardar venta</Boton></div>

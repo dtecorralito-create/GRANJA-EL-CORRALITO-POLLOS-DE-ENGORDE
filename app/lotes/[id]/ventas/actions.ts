@@ -38,6 +38,9 @@ export async function crearVenta(formData: FormData) {
   const errorValidacion = validarVenta(aves, peso, precio);
   if (errorValidacion) redirigirError(idLote, errorValidacion, valor(formData, "id_operacion"));
   const tipoProducto = valor(formData, "tipo_producto") === "Procesado" ? "Procesado" : "Vivo";
+  // Cargo de envío (solo admin): se suma al total; el precio por libra del pollo no cambia.
+  const envio = perfil.rol === "admin" ? Math.round((Number(valor(formData, "envio").replace(",", ".")) || 0) * 100) / 100 : 0;
+  if (envio < 0 || envio > 10000) redirigirError(idLote, "El envío debe ser un monto válido.", valor(formData, "id_operacion"));
   // Pesaje preventa escrito dentro de la venta (lista de pesos vivos en lb).
   let preventa: number[] = [];
   try { preventa = JSON.parse(valor(formData, "preventa_lista") || "[]"); } catch { preventa = []; }
@@ -62,6 +65,7 @@ export async function crearVenta(formData: FormData) {
     p_importe_total: cobro.importeExacto,
     p_tipo: tipoProducto,
     p_preventa: preventa.length ? preventa : null,
+    p_envio: envio,
   } as never);
   if (error) redirigirError(idLote, error.message, valor(formData, "id_operacion"));
   revalidatePath(`/lotes/${encodeURIComponent(idLote)}/ventas`);

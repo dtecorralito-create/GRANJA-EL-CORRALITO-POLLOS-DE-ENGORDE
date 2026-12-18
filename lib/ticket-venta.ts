@@ -10,6 +10,7 @@ export type DatosTicket = {
   pesoLb: number;
   precioLb: number;
   total: number;
+  envio?: number;
   formaPago: string;
   abonado: number;
   saldo: number;
@@ -25,6 +26,7 @@ export function lineasTicket(datos: DatosTicket): LineaTicket[] {
     ...datos.pesosAve.map((peso, indice) => ({ etiqueta: `Ave ${indice + 1}`, valor: `${peso.toFixed(2)} lb` })),
     { etiqueta: "Peso total", valor: `${datos.pesoLb.toFixed(2)} lb · ${(datos.pesoLb * 0.45359237).toFixed(2)} kg` },
     { etiqueta: "Precio por lb", valor: `$${datos.precioLb.toFixed(2)}` },
+    ...(datos.envio ? [{ etiqueta: "Pollo", valor: `$${(datos.total - datos.envio).toFixed(2)}` }, { etiqueta: "Envío", valor: `$${datos.envio.toFixed(2)}` }] : []),
     { etiqueta: "TOTAL", valor: `$${datos.total.toFixed(2)}` },
     { etiqueta: "Forma de pago", valor: datos.formaPago || "—" },
     { etiqueta: "Abonos", valor: `$${datos.abonado.toFixed(2)}` },
