@@ -16,6 +16,12 @@ export function CalculadoraAlimento({ curva, lotes, bultoLb }: { curva: FilaCurv
   const maxDias = lote ? lote.diasObjetivo : Number(diasLibre) || 1;
   const dias = Math.max(0, maxDias - dia + 1);
   const plan = useMemo(() => calcularPlanAlimento(curva, lote?.genetica ?? (curva[0]?.genetica ?? ""), aves, dia, dias, bultoLb), [curva, lote, aves, dia, dias, bultoLb]);
+  // Proyección de peso (curva de referencia): hoy y al día objetivo.
+  const pesoHoy = plan.filas[0]?.pesoLb ?? 0;
+  const pesoFinal = plan.filas.at(-1)?.pesoLb ?? 0;
+  const biomasaFinal = pesoFinal * aves;
+  const ganancia = (pesoFinal - pesoHoy) * aves;
+  const icaProyectado = ganancia > 0 ? plan.totalLb / ganancia : 0;
   const numero = (valor: number, decimales = 1) => new Intl.NumberFormat("es-SV", { maximumFractionDigits: decimales }).format(valor);
 
   return <section className="space-y-5">
@@ -36,7 +42,12 @@ export function CalculadoraAlimento({ curva, lotes, bultoLb }: { curva: FilaCurv
         <article className="rounded-xl bg-slate-900 p-4 text-white"><p className="text-sm text-slate-300">Consumo de hoy</p><p className="mt-1 text-2xl font-semibold tabular-nums">{numero(plan.gramosPorAveHoy)} g/ave/día</p><p className="mt-1 text-sm tabular-nums">{numero(plan.totalDiarioLb)} lb · {numero(plan.totalDiarioG)} g</p></article>
         <article className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-sm text-slate-600">Hasta sacrificio</p><p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{numero(plan.totalLb)} lb</p><p className="mt-1 text-sm text-slate-600 tabular-nums">{numero(plan.totalG)} g · {numero(plan.bultos)} bultos de {numero(bultoLb, 0)} lb</p></article>
       </div>
+      {pesoFinal > 0 && <div className="grid gap-3 sm:grid-cols-2">
+        <article className="rounded-xl border border-emerald-200 bg-emerald-50 p-4"><p className="text-sm text-emerald-900">Peso por ave al día {dia + Math.max(0, dias - 1)}</p><p className="mt-1 text-2xl font-semibold tabular-nums text-emerald-950">{numero(pesoFinal, 2)} lb</p><p className="mt-1 text-sm tabular-nums text-emerald-900">{numero(pesoFinal * 453.59237, 0)} g · hoy (día {dia}): {numero(pesoHoy, 2)} lb · {numero(pesoHoy * 453.59237, 0)} g</p></article>
+        <article className="rounded-xl border border-emerald-200 bg-emerald-50 p-4"><p className="text-sm text-emerald-900">Peso total del lote al sacrificio</p><p className="mt-1 text-2xl font-semibold tabular-nums text-emerald-950">{numero(biomasaFinal)} lb</p><p className="mt-1 text-sm tabular-nums text-emerald-900">{numero(biomasaFinal * 453.59237, 0)} g · {numero(aves, 0)} aves{icaProyectado > 0 ? ` · conversión esperada ${numero(icaProyectado, 2)} lb de alimento por lb ganada` : ""}</p></article>
+      </div>}
+      {pesoFinal > 0 && <p className="text-xs text-slate-500">Proyección con la curva de referencia de la genética; el peso real puede variar según manejo y uniformidad.</p>}
     </div>
-    <div className="tarjeta p-4 sm:p-6"><h2 className="text-lg font-semibold">Consumo diario estimado</h2><div className="mt-3 space-y-2 md:hidden">{plan.filas.map((fila) => <article className="rounded-lg border border-slate-200 p-3" key={fila.dia}><p className="font-medium text-slate-900">Día {fila.dia}</p><p className="mt-1 text-sm text-slate-600 tabular-nums">{numero(fila.gramosPorAve)} g/ave · {numero(fila.totalLb)} lb · {numero(fila.totalG)} g total</p></article>)}</div><table className="mt-3 hidden w-full text-left text-sm md:table"><thead className="border-b text-slate-600"><tr><th className="py-2">Día</th><th>g/ave/día</th><th>Total lb</th><th>Total g</th></tr></thead><tbody>{plan.filas.map((fila) => <tr className="border-b border-slate-100 tabular-nums" key={fila.dia}><td className="py-2">{fila.dia}</td><td>{numero(fila.gramosPorAve)}</td><td>{numero(fila.totalLb)}</td><td>{numero(fila.totalG)}</td></tr>)}</tbody></table></div>
+    <div className="tarjeta p-4 sm:p-6"><h2 className="text-lg font-semibold">Consumo diario y peso esperado</h2><div className="mt-3 space-y-2 md:hidden">{plan.filas.map((fila) => <article className="rounded-lg border border-slate-200 p-3" key={fila.dia}><p className="font-medium text-slate-900">Día {fila.dia}</p><p className="mt-1 text-sm text-slate-600 tabular-nums">{numero(fila.gramosPorAve)} g/ave · {numero(fila.totalLb)} lb · {numero(fila.totalG)} g total</p><p className="text-sm tabular-nums text-emerald-800">Peso esperado: {numero(fila.pesoLb, 2)} lb · {numero(fila.pesoG, 0)} g</p></article>)}</div><table className="mt-3 hidden w-full text-left text-sm md:table"><thead className="border-b text-slate-600"><tr><th className="py-2">Día</th><th>g/ave/día</th><th>Total lb</th><th>Total g</th><th>Peso/ave lb</th><th>Peso/ave g</th></tr></thead><tbody>{plan.filas.map((fila) => <tr className="border-b border-slate-100 tabular-nums" key={fila.dia}><td className="py-2">{fila.dia}</td><td>{numero(fila.gramosPorAve)}</td><td>{numero(fila.totalLb)}</td><td>{numero(fila.totalG)}</td><td>{numero(fila.pesoLb, 2)}</td><td>{numero(fila.pesoG, 0)}</td></tr>)}</tbody></table></div>
   </section>;
 }

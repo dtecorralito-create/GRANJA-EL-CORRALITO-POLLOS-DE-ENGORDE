@@ -3,7 +3,7 @@ import { curvaDeGenetica } from "@/lib/curva-referencia";
 export const GRAMOS_POR_LIBRA = 453.59237;
 export const LIBRAS_POR_BULTO = 100;
 
-export type FilaCurva = { genetica: string; edad_dias: number; consumo_dia_lb: number | null };
+export type FilaCurva = { genetica: string; edad_dias: number; consumo_dia_lb: number | null; peso_lb?: number | null };
 
 function interpolar(puntos: { dia: number; consumo: number }[], dia: number): number {
   if (!puntos.length) return 0;
@@ -27,6 +27,14 @@ export function consumoEnDia(curva: FilaCurva[], genetica: string, dia: number):
   return interpolar(seleccion, dia);
 }
 
+// Peso vivo esperado por ave (lb) según la curva de referencia, interpolado por día.
+export function pesoEnDia(curva: FilaCurva[], genetica: string, dia: number): number {
+  const seleccion = curvaDeGenetica(curva, genetica)
+    .filter((fila) => fila.peso_lb !== null && fila.peso_lb !== undefined)
+    .map((fila) => ({ dia: fila.edad_dias, consumo: Number(fila.peso_lb) }));
+  return interpolar(seleccion, dia);
+}
+
 export function calcularPlanAlimento(curva: FilaCurva[], genetica: string, aves: number, diaInicio: number, dias: number, bultoLb = LIBRAS_POR_BULTO) {
   const cantidadAves = Math.max(0, Math.trunc(aves));
   const inicio = Math.max(1, Math.trunc(diaInicio));
@@ -35,7 +43,8 @@ export function calcularPlanAlimento(curva: FilaCurva[], genetica: string, aves:
     const dia = inicio + indice;
     const gramosPorAve = consumoEnDia(curva, genetica, dia) * GRAMOS_POR_LIBRA;
     const totalLb = (gramosPorAve * cantidadAves) / GRAMOS_POR_LIBRA;
-    return { dia, gramosPorAve, totalLb, totalG: totalLb * GRAMOS_POR_LIBRA };
+    const pesoLb = pesoEnDia(curva, genetica, dia);
+    return { dia, gramosPorAve, totalLb, totalG: totalLb * GRAMOS_POR_LIBRA, pesoLb, pesoG: pesoLb * GRAMOS_POR_LIBRA };
   });
   const totalLb = filas.reduce((suma, fila) => suma + fila.totalLb, 0);
   return {

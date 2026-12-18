@@ -6,7 +6,7 @@ import type { FilaCurva } from "@/lib/herramientas-calculos";
 export default async function PaginaCalculadora() {
   const { supabase } = await exigirUsuario();
   const [{ data: curvaRaw }, { data: lotesRaw }, { data: bajas }, { data: parametros }] = await Promise.all([
-    supabase.from("tabla_referencia").select("genetica,edad_dias,consumo_dia_lb").order("edad_dias"),
+    supabase.from("tabla_referencia").select("genetica,edad_dias,consumo_dia_lb,peso_lb").order("edad_dias"),
     supabase.from("lotes").select("id_lote,fecha_ingreso,genetica,aves_iniciales,dias_objetivo,estado").eq("estado", "Activo"),
     supabase.from("bajas").select("id_lote,num_ave"),
     supabase.from("parametros").select("nombre,valor").in("nombre", ["EDAD_INGRESO_DIAS", "BULTO_LB"]),
