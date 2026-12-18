@@ -35,7 +35,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ v
   let indicadores = calcularIndicadoresGenerales([], parametrosKpi);
   if (perfil.rol === "admin" && activos.length) {
     const ids = activos.map((lote) => lote.id_lote);
-    const [{ data: ventas }, { data: gastos }, { data: sanidad }, { data: pesos }, { data: diarios }, { data: referencias }, { data: entregas }] = await Promise.all([
+    const [{ data: ventas }, { data: gastos }, { data: sanidad }, { data: pesos }, { data: diarios }, { data: referencias }, { data: entregas }, { data: extras }] = await Promise.all([
       supabase.from("v_ventas_admin").select("id_venta,id_lote,fecha,cliente,ingreso_usd,saldo_usd,estado_venta,peso_pesado_lb,aves_vendidas").in("id_lote", ids).eq("estado_venta", "Autorizada"),
       supabase.from("gastos_lote").select("id_lote,monto").in("id_lote", ids),
       supabase.from("v_sanidad_admin").select("id_lote,monto_usd").in("id_lote", ids),
@@ -43,10 +43,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ v
       supabase.from("registro_diario").select("id_lote,consumo_alimento_lb").in("id_lote", ids),
       supabase.from("tabla_referencia").select("genetica,edad_dias,peso_lb"),
       supabase.from("v_entregas_alimento").select("id_lote,cantidad_lb,costo_lb").in("id_lote", ids),
+      supabase.from("ingresos_lote").select("id_lote,fecha,total,pagado").in("id_lote", ids).eq("estado", "Autorizado"),
     ]);
     const ventasRows = ventas ?? [];
+    // Ingresos extra autorizados (menudencia, gallinaza, envío...) suman a los ingresos del Inicio.
+    const extrasRows = (extras ?? []).map((fila) => ({ id_lote: fila.id_lote, fecha: fila.fecha, ingreso_usd: Number(fila.total ?? 0), pagado: Boolean(fila.pagado) }));
     const semanaPorClave = new Map<string, number>();
-    for (const venta of ventasRows) {
+    for (const venta of [...ventasRows, ...extrasRows]) {
       const fecha = new Date(`${venta.fecha}T12:00:00Z`);
       const lunes = new Date(Date.UTC(fecha.getUTCFullYear(), fecha.getUTCMonth(), fecha.getUTCDate()));
       lunes.setUTCDate(lunes.getUTCDate() - ((lunes.getUTCDay() + 6) % 7));
@@ -62,8 +65,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ v
       ...(sanidad ?? []).map((fila) => ({ id_lote: fila.id_lote, monto: Number(fila.monto_usd ?? 0) })),
       ...(entregas ?? []).map((fila) => ({ id_lote: fila.id_lote, monto: Number(fila.cantidad_lb ?? 0) * Number(fila.costo_lb ?? 0) })),
     ];
-    const porLote = resumirImportes(ids, ventasRows.map((fila) => ({ id_lote: fila.id_lote, monto: Number(fila.ingreso_usd ?? 0) })), gastosRows);
-    resumenEconomico = { ingresos: porLote.reduce((suma, fila) => suma + fila.ingresos, 0), gastos: porLote.reduce((suma, fila) => suma + fila.gastos, 0), porCobrar: ventasRows.reduce((suma, fila) => suma + Number(fila.saldo_usd ?? 0), 0), porLote };
+    const porLote = resumirImportes(ids, [...ventasRows, ...extrasRows].map((fila) => ({ id_lote: fila.id_lote, monto: Number(fila.ingreso_usd ?? 0) })), gastosRows);
+    resumenEconomico = { ingresos: porLote.reduce((suma, fila) => suma + fila.ingresos, 0), gastos: porLote.reduce((suma, fila) => suma + fila.gastos, 0), porCobrar: ventasRows.reduce((suma, fila) => suma + Number(fila.saldo_usd ?? 0), 0) + extrasRows.filter((fila) => !fila.pagado).reduce((suma, fila) => suma + fila.ingreso_usd, 0), porLote };
     productivos = activos.map((lote) => {
       const pesoLote = (pesos ?? []).filter((fila) => fila.id_lote === lote.id_lote);
       const ultimo = pesoLote.at(-1);

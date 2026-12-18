@@ -43,7 +43,7 @@ export default async function PaginaReportes({ params }: { params: Promise<{ id:
     add("Deuda por cliente", "Saldo pendiente agrupado por cliente", [...deudas].map(([Cliente, Deuda]) => ({ Cliente, Deuda: Deuda.toFixed(2) })), true);
     const [{ data: gastos }, { data: ingresos }] = await Promise.all([
       supabase.from("gastos_lote").select("fecha,categoria,descripcion,monto,proveedor").eq("id_lote", id).order("fecha"),
-      supabase.from("ingresos_lote").select("fecha,tipo,descripcion,cliente,total,pagado").eq("id_lote", id).order("fecha"),
+      supabase.from("ingresos_lote").select("fecha,tipo,descripcion,cliente,total,pagado").eq("id_lote", id).eq("estado", "Autorizado").order("fecha"),
     ]);
     add("Gastos", "Gastos registrados del lote", (gastos ?? []).map((r) => ({ Fecha: fecha(r.fecha), Categoría: r.categoria, Descripción: r.descripcion, Proveedor: r.proveedor, Total: numero(r.monto).toFixed(2) })), true);
     add("Ingresos extra", "Ingresos adicionales y estado de pago", (ingresos ?? []).map((r) => ({ Fecha: fecha(r.fecha), Tipo: r.tipo, Descripción: r.descripcion, Cliente: r.cliente, Total: numero(r.total).toFixed(2), Pagado: r.pagado ? "Sí" : "No" })), true);

@@ -13,7 +13,7 @@ export default async function Kardex() {
   const [lotesQ, ventasQ, ingresosQ, comprasQ, gastosQ, sanidadQ, capitalQ, ajustesQ] = await Promise.all([
     supabase.from("v_lotes").select("id_lote,fecha_ingreso,costo_pollito_total"),
     supabase.from("v_ventas_admin").select("id_venta,id_lote,fecha,ingreso_usd,estado_venta"),
-    supabase.from("ingresos_lote").select("id_lote,fecha,tipo,total,pagado"),
+    supabase.from("ingresos_lote").select("id_lote,fecha,tipo,total,pagado,estado").eq("estado", "Autorizado"),
     supabase.from("v_compras_alimento_admin").select("fecha,tipo_alimento,costo_total"),
     supabase.from("gastos_lote").select("id_lote,fecha,categoria,descripcion,monto,estado"),
     supabase.from("sanidad").select("id_lote,fecha,producto,monto_usd"),

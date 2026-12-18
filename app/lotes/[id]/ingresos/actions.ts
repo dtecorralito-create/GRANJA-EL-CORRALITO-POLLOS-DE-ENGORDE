@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirUsuario } from "@/lib/auth";
 
-const tipos = ["Menudencia", "Gallinaza", "Otros"];
+const tipos = ["Menudencia", "Gallinaza", "Envío", "Otros"];
 
 export async function guardarIngreso(formData: FormData) {
   const { supabase } = await exigirUsuario("admin");
@@ -31,6 +31,20 @@ export async function guardarIngreso(formData: FormData) {
   if (error?.code === "23505") redirect(`${ruta}?mensaje=${encodeURIComponent("Ya estaba registrado")}`);
   if (error) redirect(`${ruta}?error=${encodeURIComponent(`GRANJA: ${error.message}`)}&id_operacion=${encodeURIComponent(operacion)}`);
   revalidatePath(ruta);
+}
+
+// Autoriza uno o varios ingresos (solo superadministrador; la base lo valida).
+export async function autorizarIngresos(formData: FormData) {
+  const { supabase } = await exigirUsuario("admin");
+  const idLote = String(formData.get("id_lote") ?? "");
+  const ruta = `/lotes/${encodeURIComponent(idLote)}/ingresos`;
+  const ids = formData.getAll("id_ingreso").map(String).filter(Boolean);
+  const { data, error } = await supabase.rpc("autorizar_ingresos_extra" as never, { p_ids: ids } as never);
+  if (error) redirect(`${ruta}?error=${encodeURIComponent(`GRANJA: ${error.message}`)}`);
+  revalidatePath(ruta);
+  revalidatePath("/");
+  const n = Number((data as { autorizados?: number } | null)?.autorizados ?? 0);
+  redirect(`${ruta}?mensaje=${encodeURIComponent(n === 1 ? "Ingreso autorizado" : `${n} ingresos autorizados`)}`);
 }
 
 export async function borrarIngreso(formData: FormData) {

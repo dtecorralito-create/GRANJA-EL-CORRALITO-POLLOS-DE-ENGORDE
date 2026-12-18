@@ -2,7 +2,8 @@ export type IngresoExtra = {
   id_ingreso: string;
   id_lote: string;
   fecha: string;
-  tipo: "Menudencia" | "Gallinaza" | "Otros";
+  tipo: "Menudencia" | "Gallinaza" | "Envío" | "Otros";
+  estado?: "Progreso" | "Autorizado";
   descripcion: string | null;
   cliente: string | null;
   cantidad: number | null;

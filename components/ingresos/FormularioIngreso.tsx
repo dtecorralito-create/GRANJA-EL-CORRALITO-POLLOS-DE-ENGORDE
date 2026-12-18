@@ -13,7 +13,7 @@ export function FormularioIngreso({ action, loteId, fecha, idOperacion }: { acti
   const total = Number(monto) > 0 ? Number(monto) : totalCalculado;
   return <form action={action} className="mt-4 grid gap-4 sm:grid-cols-2">
     <input type="hidden" name="id_lote" value={loteId} /><input type="hidden" name="id_operacion" value={idOperacion} />
-    <div className="grid gap-2"><Label htmlFor="tipo">Tipo de ingreso</Label><select id="tipo" name="tipo" className="h-11 rounded-md border bg-white px-3 text-base" required defaultValue="Menudencia"><option>Menudencia</option><option>Gallinaza</option><option>Otros</option></select></div>
+    <div className="grid gap-2"><Label htmlFor="tipo">Tipo de ingreso</Label><select id="tipo" name="tipo" className="h-11 rounded-md border bg-white px-3 text-base" required defaultValue="Menudencia"><option>Menudencia</option><option>Gallinaza</option><option>Envío</option><option>Otros</option></select></div>
     <div className="grid gap-2"><Label htmlFor="fecha">Fecha</Label><Input id="fecha" name="fecha" type="date" defaultValue={fecha} required /></div>
     <div className="grid gap-2"><Label htmlFor="descripcion">Detalle</Label><Input id="descripcion" name="descripcion" maxLength={200} /></div>
     <div className="grid gap-2"><Label htmlFor="cliente">Cliente</Label><Input id="cliente" name="cliente" maxLength={160} /></div>
