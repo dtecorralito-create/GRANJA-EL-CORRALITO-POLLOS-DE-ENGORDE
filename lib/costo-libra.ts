@@ -10,6 +10,8 @@ export type DatosCostoLibra = {
   pesoSacrificioLb: number | null; // peso de referencia del día objetivo, por ave
   alimentoFaltanteLbPorAve: number; // consumo de referencia desde hoy hasta el día objetivo, por ave
   costoAlimentoLb: number | null; // costo promedio ponderado del alimento
+  librasVendidasLb?: number; // libras en pie de las ventas autorizadas (ya producidas, siguen contando)
+  avesVendidas?: number; // aves de ventas autorizadas: la proyección las cuenta como si siguieran en el lote
 };
 
 export type CostoLibra = {
@@ -27,9 +29,13 @@ const redondear = (valor: number, decimales = 2) => Math.round(valor * 10 ** dec
 
 export function calcularCostoLibra(d: DatosCostoLibra): CostoLibra {
   const invertido = redondear(d.costoPollitos + d.costoAlimento + d.costoGastos + d.costoSanidad);
-  const librasHoy = d.pesoActualLb && d.avesVivas > 0 ? d.pesoActualLb * d.avesVivas : null;
-  const librasCierre = d.pesoSacrificioLb && d.avesVivas > 0 ? d.pesoSacrificioLb * d.avesVivas : null;
-  const alimentoFaltanteLb = Math.max(0, d.alimentoFaltanteLbPorAve) * Math.max(0, d.avesVivas);
+  // Las aves vendidas ya se produjeron: su costo sigue en lo invertido, así que sus libras también cuentan.
+  const vendidas = Math.max(0, d.librasVendidasLb ?? 0);
+  const librasHoy = d.pesoActualLb && (d.avesVivas > 0 || vendidas > 0) ? d.pesoActualLb * Math.max(0, d.avesVivas) + vendidas : null;
+  // La proyección es una estimación: se calcula con todas las aves (vivas + vendidas) para que las ventas no la muevan.
+  const avesProyeccion = Math.max(0, d.avesVivas) + Math.max(0, d.avesVendidas ?? 0);
+  const librasCierre = d.pesoSacrificioLb && avesProyeccion > 0 ? d.pesoSacrificioLb * avesProyeccion : null;
+  const alimentoFaltanteLb = Math.max(0, d.alimentoFaltanteLbPorAve) * avesProyeccion;
   const costoAlimentoFaltante = d.costoAlimentoLb != null ? alimentoFaltanteLb * d.costoAlimentoLb : null;
   const invertidoCierre = costoAlimentoFaltante != null ? invertido + costoAlimentoFaltante : null;
   return {
@@ -42,6 +48,13 @@ export function calcularCostoLibra(d: DatosCostoLibra): CostoLibra {
     librasCierre: librasCierre == null ? null : redondear(librasCierre),
     costoLbCierre: librasCierre && invertidoCierre != null ? redondear(invertidoCierre / librasCierre) : null,
   };
+}
+
+// Libras en pie de las ventas autorizadas: peso vivo del preventa si lo hay; si no, el peso pesado (pollo vivo).
+export function librasVivasVendidas(ventas: { estado_venta?: string | null; peso_pesado_lb?: number | string | null; peso_vivo_ref_lb?: number | string | null }[]): number {
+  return ventas
+    .filter((v) => (v.estado_venta ?? "Autorizada") === "Autorizada")
+    .reduce((s, v) => s + (Number(v.peso_vivo_ref_lb ?? 0) > 0 ? Number(v.peso_vivo_ref_lb) : Number(v.peso_pesado_lb ?? 0)), 0);
 }
 
 // Consumo de referencia por ave desde la edad actual (exclusiva) hasta el día objetivo (inclusive).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alimentoFaltantePorAve, calcularCostoLibra, costoPromedioAlimento } from "@/lib/costo-libra";
+import { alimentoFaltantePorAve, calcularCostoLibra, costoPromedioAlimento, librasVivasVendidas } from "@/lib/costo-libra";
 
 const base = {
   costoPollitos: 256.11, costoAlimento: 0, costoGastos: 0, costoSanidad: 0,
@@ -38,5 +38,27 @@ describe("inversión y costo por libra", () => {
   it("costo promedio ponderado del alimento", () => {
     expect(costoPromedioAlimento([{ cantidad_lb: 100, costo_lb: 0.3 }, { cantidad_lb: 300, costo_lb: 0.4 }, { cantidad_lb: 50, costo_lb: null }])).toBeCloseTo(0.375);
     expect(costoPromedioAlimento([])).toBeNull();
+  });
+});
+
+describe("ventas en el costo por libra", () => {
+  it("las libras vendidas siguen contando: vender no sube el costo por libra", () => {
+    const antes = calcularCostoLibra({ ...base, costoPollitos: 1000, avesVivas: 100, pesoActualLb: 7, pesoSacrificioLb: 7, alimentoFaltanteLbPorAve: 0, costoAlimentoLb: null });
+    const despues = calcularCostoLibra({ ...base, costoPollitos: 1000, avesVivas: 60, pesoActualLb: 7, pesoSacrificioLb: 7, alimentoFaltanteLbPorAve: 0, costoAlimentoLb: null, librasVendidasLb: 280 });
+    expect(despues.librasHoy).toBe(700);
+    expect(despues.costoLbHoy).toBe(antes.costoLbHoy);
+  });
+  it("la proyección al cierre no cambia al vender", () => {
+    const comun = { ...base, costoPollitos: 1000, pesoActualLb: 6, pesoSacrificioLb: 8, alimentoFaltanteLbPorAve: 2, costoAlimentoLb: 0.3 };
+    const antes = calcularCostoLibra({ ...comun, avesVivas: 100 });
+    const despues = calcularCostoLibra({ ...comun, avesVivas: 60, avesVendidas: 40, librasVendidasLb: 240 });
+    expect(despues.costoLbCierre).toBe(antes.costoLbCierre);
+  });
+  it("usa el peso vivo del preventa y solo ventas autorizadas", () => {
+    expect(librasVivasVendidas([
+      { estado_venta: "Autorizada", peso_pesado_lb: 40 },
+      { estado_venta: "Autorizada", peso_pesado_lb: 30, peso_vivo_ref_lb: 40 },
+      { estado_venta: "Progreso", peso_pesado_lb: 100 },
+    ])).toBe(80);
   });
 });

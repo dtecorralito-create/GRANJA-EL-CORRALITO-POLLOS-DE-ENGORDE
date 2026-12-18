@@ -6,7 +6,7 @@ import { costoPollitoPorAve, hoyGranja, PARAMETROS_ETAPA } from "@/lib/lotes";
 import { datosEtapa, GRAMOS_POR_LIBRA, parametrosEtapaDesdeFilas, prepararBajasSemanales, prepararConsumoSemanal, porcentaje } from "@/lib/ficha-lote";
 import { GraficaConsumo, GraficaCrecimiento } from "@/components/ficha/GraficasFicha";
 import { calcularDkpis } from "@/lib/dkpi-calculos";
-import { alimentoFaltantePorAve, calcularCostoLibra, costoPromedioAlimento } from "@/lib/costo-libra";
+import { alimentoFaltantePorAve, calcularCostoLibra, costoPromedioAlimento, librasVivasVendidas } from "@/lib/costo-libra";
 import { TarjetaScore } from "@/components/kpis/PanelKpis";
 
 const fechaCorta = (fecha: string) => new Date(`${fecha}T12:00:00Z`).toLocaleDateString("es-SV", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
@@ -93,6 +93,8 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
     pesoSacrificioLb: pesoSacrificio == null ? null : Number(pesoSacrificio),
     alimentoFaltanteLbPorAve: alimentoFaltantePorAve(curvaLote.map((fila) => ({ edad_dias: Number(fila.edad_dias), consumo_dia_lb: Number((fila as { consumo_dia_lb?: number | null }).consumo_dia_lb ?? 0) })), etapa.dia, diasObjetivo),
     costoAlimentoLb: costoPromedioAlimento((entregasScore ?? []).map((x) => ({ cantidad_lb: Number(x.cantidad_lb), costo_lb: x.costo_lb == null ? null : Number(x.costo_lb) }))),
+    librasVendidasLb: librasVivasVendidas((ventasScore ?? []) as { peso_pesado_lb?: number | null; peso_vivo_ref_lb?: number | null }[]),
+    avesVendidas: (ventasScore ?? []).reduce((s, v) => s + Number(v.aves_vendidas ?? 0), 0),
   }) : null;
   const usd = (valor: number | null) => (valor == null ? "—" : `$${valor.toLocaleString("es-SV", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   const lb = (valor: number | null) => (valor == null ? "—" : `${valor.toLocaleString("es-SV", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} lb`);

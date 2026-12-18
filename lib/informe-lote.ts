@@ -2,7 +2,7 @@ import "server-only";
 import { exigirUsuario } from "@/lib/auth";
 import { curvaDeGenetica } from "@/lib/curva-referencia";
 import { calcularDkpis } from "@/lib/dkpi-calculos";
-import { alimentoFaltantePorAve, calcularCostoLibra, costoPromedioAlimento } from "@/lib/costo-libra";
+import { alimentoFaltantePorAve, calcularCostoLibra, costoPromedioAlimento, librasVivasVendidas } from "@/lib/costo-libra";
 import { costoPollitoPorAve, hoyGranja, PARAMETROS_ETAPA } from "@/lib/lotes";
 import { datosEtapa, parametrosEtapaDesdeFilas, porcentaje } from "@/lib/ficha-lote";
 import type { FilaReporte, Reporte } from "@/lib/db/tipos-reportes";
@@ -111,6 +111,8 @@ export async function seccionesResumenLote(supabase: Supabase, id: string, admin
       pesoActualLb: ultimoPeso, pesoSacrificioLb: pesoSacrificio == null ? null : n(pesoSacrificio),
       alimentoFaltanteLbPorAve: alimentoFaltantePorAve(curva.map((x) => ({ edad_dias: n(x.edad_dias), consumo_dia_lb: n((x as { consumo_dia_lb?: number }).consumo_dia_lb) })), etapa.dia, diasObjetivo),
       costoAlimentoLb: costoPromedioAlimento((entregas ?? []).map((e) => ({ cantidad_lb: n(e.cantidad_lb), costo_lb: e.costo_lb == null ? null : n(e.costo_lb) }))),
+      librasVendidasLb: librasVivasVendidas(ventasLista as { estado_venta?: string; peso_pesado_lb?: number | null; peso_vivo_ref_lb?: number | null }[]),
+      avesVendidas: (ventasLista as { estado_venta?: string; aves_vendidas: number }[]).filter((v) => (v.estado_venta ?? "Autorizada") === "Autorizada").reduce((s, v) => s + n(v.aves_vendidas), 0),
     });
     tabla("Finanzas", "Costos, rentabilidad y precios de referencia", filasIV([
       ["Invertido hasta hoy", usd(cl.invertido)], ["Ingresos por ventas", usd(f.ingreso)], ["Utilidad", usd(f.ingreso - f.costoTotal)],
