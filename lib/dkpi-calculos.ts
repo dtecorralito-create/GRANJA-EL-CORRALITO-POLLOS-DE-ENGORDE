@@ -99,7 +99,7 @@ export function calcularDkpis(input: {
     { nombre: "Merma de peso", valor: mermaPct, extra: mermaLb, unidad: "%", estado: mermaEstado },
     { nombre: "Mortalidad", valor: mortalidadPct, unidad: "%", estado: estadoDkpi(mortalidadPct, p.MORT_VERDE ?? 4, p.MORT_ROJO ?? 6) },
     { nombre: "Engorde por día", valor: gdp, gramos: gdp * GRAMOS_POR_LIBRA_DKPI, unidad: "lb / día", estado: gdp < 0 ? "rojo" as EstadoDkpi : estadoDkpi(gdp, p.GDP_VERDE ?? 0.132, p.GDP_ROJO ?? 0.121) },
-    { nombre: "Uniformidad", valor: individuales.length ? DIV(uniformes, individuales.length) * 100 : null, extra: cv, unidad: "%", estado: "info" as EstadoDkpi },
+    { nombre: "Uniformidad", valor: individuales.length ? DIV(uniformes, individuales.length) * 100 : null, extra: cv, unidad: "%", estado: individuales.length ? estadoDkpi(DIV(uniformes, individuales.length) * 100, 80, 70) : "info" as EstadoDkpi },
   ];
   const avesBase = avesVendidas + (input.cerrado ? 0 : input.avesVivas) || input.avesIniciales;
   const finanzas = { costoLb, rentabilidad, pctAlimento, puntoEqAves, puntoEqPrecio, roi, margenLb, costoAve, costoAlimentoAve: DIV(input.costoAlimento, avesBase), costoAliLb, costoAlimento: input.costoAlimento, precioMinObjetivo, sinVentas, precioReferencia: p.PRECIO_LB_DEFAULT ?? 0, margen, costoTotal, ingreso, categorias: [...categorias].map(([categoria, monto]) => ({ categoria, monto, pct: DIV(monto, costoTotal) * 100 })) };
