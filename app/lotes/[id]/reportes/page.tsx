@@ -27,15 +27,15 @@ export default async function PaginaReportes({ params }: { params: Promise<{ id:
     : await supabase.from("sanidad").select("fecha,tipo,producto,dosis,unidad,via,dias_retiro").eq("id_lote", id).order("fecha");
   const sanidad = (consultaSanidad.data ?? []) as unknown as Record<string, string | number | null>[];
   const consultaVentas = admin
-    ? await supabase.from("v_ventas_admin").select("fecha,cliente,aves_vendidas,estado_venta,peso_pesado_lb,precio_usd_lb,ingreso_usd,saldo_usd").eq("id_lote", id).neq("estado_venta", "Anulada").order("fecha")
-    : await supabase.from("v_ventas_op").select("fecha,cliente,aves_vendidas,estado_venta").eq("id_lote", id).neq("estado_venta", "Anulada").order("fecha");
-  const ventas = (consultaVentas.data ?? []) as unknown as { fecha: string; cliente: string | null; aves_vendidas: number; estado_venta: string; peso_pesado_lb?: number | null; precio_usd_lb?: number; ingreso_usd?: number; saldo_usd?: number }[];
+    ? await supabase.from("v_ventas_admin").select("fecha,cliente,tipo_producto,aves_vendidas,estado_venta,peso_pesado_lb,precio_usd_lb,ingreso_usd,saldo_usd").eq("id_lote", id).neq("estado_venta", "Anulada").order("fecha")
+    : await supabase.from("v_ventas_op").select("fecha,cliente,tipo_producto,aves_vendidas,estado_venta").eq("id_lote", id).neq("estado_venta", "Anulada").order("fecha");
+  const ventas = (consultaVentas.data ?? []) as unknown as { fecha: string; cliente: string | null; tipo_producto?: string; aves_vendidas: number; estado_venta: string; peso_pesado_lb?: number | null; precio_usd_lb?: number; ingreso_usd?: number; saldo_usd?: number }[];
   const add = (titulo: string, descripcion: string, filas: FilaReporte[], dinero = false) => {
     reports.push({ titulo, descripcion, columnas: filas[0] ? Object.keys(filas[0]) : ["Sin registros"], filas, dinero });
   };
   // Resumen completo (mismos cálculos que la ficha y el Resumen); se descarga como un solo PDF.
   const resumenCompleto = await seccionesResumenLote(supabase, id, admin);
-  const ventaRows = (ventas ?? []).map((r) => admin ? { Fecha: fecha(r.fecha), Cliente: r.cliente, Aves: r.aves_vendidas, Libras: r.peso_pesado_lb, Precio: r.precio_usd_lb, Total: r.ingreso_usd, Deuda: r.saldo_usd, Estado: r.estado_venta } : { Fecha: fecha(r.fecha), Cliente: r.cliente, Aves: r.aves_vendidas, Estado: r.estado_venta });
+  const ventaRows = (ventas ?? []).map((r) => admin ? { Fecha: fecha(r.fecha), Cliente: r.cliente, Tipo: r.tipo_producto ?? "Vivo", Aves: r.aves_vendidas, Libras: r.peso_pesado_lb, Precio: r.precio_usd_lb, Total: r.ingreso_usd, Deuda: r.saldo_usd, Estado: r.estado_venta } : { Fecha: fecha(r.fecha), Cliente: r.cliente, Tipo: r.tipo_producto ?? "Vivo", Aves: r.aves_vendidas, Estado: r.estado_venta });
   add(admin ? "Ventas con deuda por cliente" : "Ventas", "Ventas realizadas y su estado", ventaRows, admin);
   if (admin) {
     const deudas = new Map<string, number>();

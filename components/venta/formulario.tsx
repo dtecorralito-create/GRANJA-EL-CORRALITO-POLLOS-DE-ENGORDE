@@ -12,6 +12,7 @@ type Props = { action: (data: FormData) => void | Promise<void>; loteId: string;
 const moneda = (valor: number) => new Intl.NumberFormat("es-SV", { style: "currency", currency: "USD" }).format(valor);
 
 export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, precioInicial, promedioPreventa }: Props) {
+  const [tipo, setTipo] = useState<"Vivo" | "Procesado">("Vivo");
   const [aves, setAves] = useState("1");
   const [peso, setPeso] = useState("");
   const [pesos, setPesos] = useState<string[]>([""]);
@@ -26,11 +27,13 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
   const cobro = calcularCobro(modoCobro, { libras: pesoLb, aves: Number(aves) || 0, precioLb: Number(precio) || 0, importe: Number(importe) || 0, precioPollo: Number(precioPollo) || 0 });
   const precioNum = cobro.precioLb;
   const pesoVivo = (promedioPreventa ?? 0) * Number(aves);
-  const merma = useMemo(() => calcularMerma(pesoVivo, pesoLb, precioNum, promedioPreventa !== null), [pesoVivo, pesoLb, precioNum, promedioPreventa]);
+  const conMerma = tipo === "Procesado" && promedioPreventa !== null;
+  const merma = useMemo(() => calcularMerma(pesoVivo, pesoLb, precioNum, conMerma), [pesoVivo, pesoLb, precioNum, conMerma]);
   const total = cobro.total;
   const semaforo = merma.semaforo === "verde" ? "Bien" : merma.semaforo === "rojo" ? "Mal" : "Atención";
   return <Tarjeta><h2>Nueva venta</h2><form action={action} className="rejilla-formulario venta-formulario">
     <input type="hidden" name="id_lote" value={loteId} /><IdOperacion valor={idOperacion} />
+    <fieldset className="grupo-chips campo-completo"><legend>¿Qué vendes?</legend><div className="chips">{(["Vivo", "Procesado"] as const).map((opcion) => <label className="chip-opcion" key={opcion}><input type="radio" name="tipo_producto" value={opcion} checked={tipo === opcion} onChange={() => setTipo(opcion)} /><span>{opcion === "Vivo" ? "🐔 Pollo vivo" : "🔪 Procesado"}</span></label>)}</div></fieldset>
     <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={fecha} required /></Campo>
     <Campo etiqueta="Cliente (opcional)"><input name="cliente" placeholder="Consumidor final" /></Campo>
     <CampoNumero etiqueta="Aves vendidas" unidad="aves" name="aves" type="number" min="1" step="1" inputMode="numeric" value={aves} onChange={(e) => setAves(e.target.value)} required />
@@ -51,8 +54,8 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
       <label className="campo-completo flex min-h-12 items-center gap-3"><input className="h-5 w-5" type="checkbox" name="entregado" value="si" defaultChecked /><span><strong>Sí, entregado</strong><small className="block text-slate-600">Marca No si es un encargo pagado o registrado que aún no se entrega; aparecerá en el filtro Por entregar.</small></span></label>
     </div></details>
     {admin && <section className="campo-completo" aria-live="polite"><h3>Total a cobrar</h3><p className="kpi-grande">{moneda(total)}</p><p>{pesoLb.toFixed(2)} lb · {Math.round(pesoLb * GRAMOS_POR_LIBRA)} g</p><p><strong>Precio promedio: {pesoLb > 0 ? `$${cobro.precioLb.toFixed(4)} por lb` : "escribe el peso"}</strong>{modoCobro === "pollo" && Number(aves) > 0 ? ` · ${aves} pollos × $${(Number(precioPollo) || 0).toFixed(2)}` : ""}</p>
-      {promedioPreventa === null ? <Aviso tipo="exito">Sin pesaje preventa: no se calcula merma.</Aviso> : <div><p>Peso vivo de referencia: {pesoVivo.toFixed(2)} lb · Merma: {Number(merma.mermaLb).toFixed(2)} lb ({Number(merma.mermaG).toFixed(0)} g), {Number(merma.mermaPct).toFixed(1)}% · Rendimiento: {Number(merma.rendimientoPct).toFixed(1)}%</p><p><span className={`semaforo semaforo-${semaforo.toLowerCase()}`}>{semaforo}</span></p></div>}
-      {promedioPreventa === null && <Link href={`/lotes/${encodeURIComponent(loteId)}/control/preventa`}>Hacer pesaje preventa</Link>}
+      {tipo === "Vivo" ? <Aviso tipo="exito">Pollo vivo: el cliente pesa el mismo pollo vivo, no hay merma.</Aviso> : promedioPreventa === null ? <Aviso tipo="exito">Sin pesaje preventa: no se calcula merma.</Aviso> : <div><p>Peso vivo de referencia: {pesoVivo.toFixed(2)} lb · Merma: {Number(merma.mermaLb).toFixed(2)} lb ({Number(merma.mermaG).toFixed(0)} g), {Number(merma.mermaPct).toFixed(1)}% · Rendimiento: {Number(merma.rendimientoPct).toFixed(1)}%</p><p><span className={`semaforo semaforo-${semaforo.toLowerCase()}`}>{semaforo}</span></p></div>}
+      {tipo === "Procesado" && promedioPreventa === null && <Link href={`/lotes/${encodeURIComponent(loteId)}/control/preventa`}>Hacer pesaje preventa</Link>}
     </section>}
     <input type="hidden" name="modo_peso" value={modoPeso} />
     <div className="campo-completo venta-formulario-pie"><Boton className="w-full" type="submit">Guardar venta</Boton></div>

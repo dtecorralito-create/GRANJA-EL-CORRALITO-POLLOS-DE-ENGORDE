@@ -1,4 +1,5 @@
-﻿import { notFound } from "next/navigation";
+﻿import Link from "next/link";
+import { notFound } from "next/navigation";
 import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja } from "@/lib/lotes";
 import { saldoVenta, estadoPago } from "@/lib/ventas";
@@ -8,11 +9,11 @@ import { ListaVentas, type VentaLista } from "@/components/venta/lista-ventas";
 import { SelectorLoteVenta, type OpcionLoteVenta } from "@/components/venta/selector-lote";
 import { crearVenta } from "./actions";
 
-export default async function Ventas({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ filtro?: string; mensaje?: string; error?: string; id_operacion?: string; nueva?: string }> }) {
+export default async function Ventas({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ filtro?: string; tipo?: string; mensaje?: string; error?: string; id_operacion?: string; nueva?: string }> }) {
   const { supabase, perfil } = await exigirUsuario();
   const { id } = await params;
   const loteId = decodeURIComponent(id);
-  const { filtro = "Todas", mensaje, error, id_operacion, nueva } = await searchParams;
+  const { filtro = "Todas", tipo = "Todos", mensaje, error, id_operacion, nueva } = await searchParams;
   const { data: lote } = await supabase.from("lotes").select("id_lote,estado").eq("id_lote", loteId).maybeSingle();
   if (!lote) notFound();
   const admin = perfil.rol === "admin";
@@ -32,14 +33,23 @@ export default async function Ventas({ params, searchParams }: { params: Promise
     const saldo = admin ? saldoVenta(Number(venta.ingreso_usd ?? 0), pagosVenta.map((p) => Number(p.monto))) : null;
     const pago = admin ? estadoPago(Number(venta.ingreso_usd ?? 0), pagosVenta.map((p) => Number(p.monto))) : null;
     return { ...venta, saldo, pago, pagos: pagosVenta.map((p) => ({ monto: Number(p.monto), fecha: p.fecha, forma_pago: p.forma_pago })) } as VentaLista;
-  }).filter((v) => filtro === "Todas" || (filtro === "Por autorizar" && v.estado_venta === "Progreso") || (filtro === "Por entregar" && !v.entregado && v.estado_venta !== "Anulada") || (filtro === "Deben" && v.pago === "Debe") || (filtro === "Pagadas" && v.pago === "Pagada"));
+  }).filter((v) => tipo === "Todos" || (v.tipo_producto ?? "Vivo") === tipo).filter((v) => filtro === "Todas" || (filtro === "Por autorizar" && v.estado_venta === "Progreso") || (filtro === "Por entregar" && !v.entregado && v.estado_venta !== "Anulada") || (filtro === "Deben" && v.pago === "Debe") || (filtro === "Pagadas" && v.pago === "Pagada"));
+  // Totales por tipo de producto (sin anuladas).
+  const validas = (ventas ?? []).filter((v) => v.estado_venta !== "Anulada") as { tipo_producto?: string | null; aves_vendidas: number; peso_pesado_lb?: number | null; ingreso_usd?: number | null }[];
+  const totalTipo = (t: string) => {
+    const l = validas.filter((v) => t === "Todos" || (v.tipo_producto ?? "Vivo") === t);
+    return { ventas: l.length, aves: l.reduce((s, v) => s + Number(v.aves_vendidas), 0), libras: l.reduce((s, v) => s + Number(v.peso_pesado_lb ?? 0), 0), total: l.reduce((s, v) => s + Number(v.ingreso_usd ?? 0), 0) };
+  };
+  const usd = (x: number) => new Intl.NumberFormat("es-SV", { style: "currency", currency: "USD" }).format(x);
+  const hrefTipo = (t: string) => `/lotes/${encodeURIComponent(id)}/ventas?filtro=${encodeURIComponent(filtro)}&tipo=${encodeURIComponent(t)}`;
   const formulario = lote.estado === "Activo" ? <FormularioVenta action={crearVenta} loteId={loteId} admin={admin} fecha={hoyGranja()} idOperacion={id_operacion ?? crypto.randomUUID()} promedioPreventa={promedio} {...(admin ? { precioInicial: Number(precioDefault?.data?.valor ?? 0) } : {})} /> : undefined;
   return <main className="panel">
     <h1>Ventas del lote</h1>
     <SelectorLoteVenta lotes={opcionesLote} seleccionado={loteId} destino="lote" />
     {error && <Aviso>{error}</Aviso>}{mensaje && <Aviso tipo="exito">{mensaje}</Aviso>}
     {formulario && <ListaVentas ventas={[]} loteId={loteId} admin={admin} fecha={hoyGranja()} formulario={formulario} iniciarNueva={nueva === "1"} />}
-    <Pestanas activa={filtro} opciones={admin ? ["Todas", "Por autorizar", "Por entregar", "Deben", "Pagadas"] : ["Todas", "Por entregar"]} baseHref={`/lotes/${encodeURIComponent(id)}/ventas`} />
+    <div className="my-3 grid grid-cols-1 gap-2 sm:grid-cols-3">{(["Todos", "Vivo", "Procesado"] as const).map((t) => { const x = totalTipo(t); const activo = tipo === t; return <Link key={t} href={hrefTipo(t)} aria-current={activo ? "page" : undefined} className={`rounded-xl border p-3 ${activo ? "border-emerald-600 bg-emerald-50 ring-2 ring-emerald-600" : "border-gray-200 bg-white"}`}><p className="font-semibold text-gray-900">{t === "Todos" ? "Todas las ventas" : t === "Vivo" ? "🐔 Pollo vivo" : "🔪 Procesado"}</p><p className="text-sm tabular-nums text-gray-700">{x.ventas} ventas · {x.aves} aves{admin ? ` · ${x.libras.toFixed(2)} lb · ${usd(x.total)}` : ""}</p></Link>; })}</div>
+    <Pestanas activa={filtro} enlaces={(admin ? ["Todas", "Por autorizar", "Por entregar", "Deben", "Pagadas"] : ["Todas", "Por entregar"]).map((nombre) => ({ nombre, href: `/lotes/${encodeURIComponent(id)}/ventas?filtro=${encodeURIComponent(nombre)}&tipo=${encodeURIComponent(tipo)}` }))} />
     {rows.length === 0 ? <EstadoVacio titulo="Sin ventas" detalle="Las ventas del lote aparecerán aquí." /> : <ListaVentas ventas={rows} loteId={loteId} admin={admin} puedeAutorizar={Boolean(perfil.es_super)} fecha={hoyGranja()} />}
   </main>;
 }

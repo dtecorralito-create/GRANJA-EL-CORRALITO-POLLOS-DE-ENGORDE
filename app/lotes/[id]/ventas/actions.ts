@@ -37,6 +37,7 @@ export async function crearVenta(formData: FormData) {
   const precio = cobro.precioLb;
   const errorValidacion = validarVenta(aves, peso, precio);
   if (errorValidacion) redirigirError(idLote, errorValidacion, valor(formData, "id_operacion"));
+  const tipoProducto = valor(formData, "tipo_producto") === "Procesado" ? "Procesado" : "Vivo";
   const idVenta = `V-${crypto.randomUUID()}`;
   const { data, error } = await supabase.rpc("crear_venta", {
     p_id_venta: idVenta,
@@ -54,12 +55,13 @@ export async function crearVenta(formData: FormData) {
     p_entregado: valor(formData, "entregado") === "si",
     p_pesos: modoPesos === "aves" ? pesos : null,
     p_importe_total: cobro.importeExacto,
+    p_tipo: tipoProducto,
   } as never);
   if (error) redirigirError(idLote, error.message, valor(formData, "id_operacion"));
   revalidatePath(`/lotes/${encodeURIComponent(idLote)}/ventas`);
   if ((data as { repetido?: boolean } | null)?.repetido) redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?mensaje=${encodeURIComponent("Ya estaba registrado")}`);
   const resultado = data as { ingreso_usd?: number; peso_vivo_real?: boolean; merma_lb?: number | null; merma_pct?: number | null; rendimiento_pct?: number | null } | null;
-  const confirmacion = perfil.rol === "admin" ? `Venta guardada: ${Number(resultado?.ingreso_usd ?? 0).toFixed(2)} USD · Estado: Progreso${resultado?.peso_vivo_real ? ` · Merma ${Number(resultado.merma_lb ?? 0).toFixed(2)} lb (${Number(resultado.merma_pct ?? 0).toFixed(1)}%) · Rendimiento ${Number(resultado.rendimiento_pct ?? 0).toFixed(1)}%` : " · Sin pesaje preventa; merma no calculada"}` : "Venta guardada · Estado: Progreso";
+  const confirmacion = perfil.rol === "admin" ? `Venta guardada: ${Number(resultado?.ingreso_usd ?? 0).toFixed(2)} USD · Estado: Progreso · ${tipoProducto === "Vivo" ? "Pollo vivo" : "Procesado"}${tipoProducto === "Vivo" ? "" : resultado?.peso_vivo_real ? ` · Merma ${Number(resultado.merma_lb ?? 0).toFixed(2)} lb (${Number(resultado.merma_pct ?? 0).toFixed(1)}%) · Rendimiento ${Number(resultado.rendimiento_pct ?? 0).toFixed(1)}%` : " · Sin pesaje preventa; merma no calculada"}` : "Venta guardada · Estado: Progreso";
   redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?mensaje=${encodeURIComponent(confirmacion)}`);
 }
 

@@ -32,8 +32,8 @@ export async function seccionesResumenLote(supabase: Supabase, id: string, admin
   if (!lote) return [];
   const [{ data: ventas }, { data: gastos }, { data: sanidad }] = await Promise.all([
     admin
-      ? supabase.from("v_ventas_admin").select("fecha,aves_vendidas,peso_pesado_lb,peso_vivo_ref_lb,peso_vivo_real,ingreso_usd,precio_usd_lb,saldo_usd,estado_venta").eq("id_lote", id).neq("estado_venta", "Anulada")
-      : supabase.from("v_ventas_op").select("fecha,aves_vendidas,estado_venta").eq("id_lote", id).neq("estado_venta", "Anulada"),
+      ? supabase.from("v_ventas_admin").select("fecha,tipo_producto,aves_vendidas,peso_pesado_lb,peso_vivo_ref_lb,peso_vivo_real,ingreso_usd,precio_usd_lb,saldo_usd,estado_venta").eq("id_lote", id).neq("estado_venta", "Anulada")
+      : supabase.from("v_ventas_op").select("fecha,tipo_producto,aves_vendidas,estado_venta").eq("id_lote", id).neq("estado_venta", "Anulada"),
     admin ? supabase.from("gastos_lote").select("categoria,monto").eq("id_lote", id) : Promise.resolve({ data: [] }),
     admin ? supabase.from("v_sanidad_admin").select("monto_usd").eq("id_lote", id) : Promise.resolve({ data: [] }),
   ]);
@@ -51,7 +51,7 @@ export async function seccionesResumenLote(supabase: Supabase, id: string, admin
   const costoAlimento = admin ? (entregas ?? []).reduce((s, e) => s + n(e.costo_lb) * n(e.cantidad_lb), 0) : 0;
   const costoSanidad = admin ? (sanidad ?? []).reduce((s, x) => s + n((x as { monto_usd?: number }).monto_usd), 0) : 0;
   const gastosLista = admin ? (gastos ?? []).map((g) => ({ categoria: (g as { categoria?: string }).categoria ?? "Otros", monto: n((g as { monto?: number }).monto) })) : [];
-  const ventasLista = (ventas ?? []) as { fecha?: string; aves_vendidas: number; peso_pesado_lb?: number | null; peso_vivo_ref_lb?: number | null; peso_vivo_real?: boolean; ingreso_usd?: number; precio_usd_lb?: number; saldo_usd?: number; estado_venta: string }[];
+  const ventasLista = (ventas ?? []) as { fecha?: string; tipo_producto?: string; aves_vendidas: number; peso_pesado_lb?: number | null; peso_vivo_ref_lb?: number | null; peso_vivo_real?: boolean; ingreso_usd?: number; precio_usd_lb?: number; saldo_usd?: number; estado_venta: string }[];
   const dk = calcularDkpis({
     avesIniciales: inicial, bajas: conteoBajas, cerrado: L.estado === "Cerrado", avesVivas,
     ventas: ventasLista.map((v) => ({ fecha: v.fecha ?? hoy, aves: n(v.aves_vendidas), pesoClienteLb: n(v.peso_pesado_lb), pesoVivoLb: v.peso_vivo_ref_lb == null ? null : n(v.peso_vivo_ref_lb), real: Boolean(v.peso_vivo_real), ingreso: n(v.ingreso_usd), precioLb: n(v.precio_usd_lb) })),
@@ -122,15 +122,21 @@ export async function seccionesResumenLote(supabase: Supabase, id: string, admin
     ]), true);
   }
 
-  const vendidasAves = ventasLista.reduce((s, v) => s + n(v.aves_vendidas), 0);
-  tabla("Ventas", "Resumen de ventas (sin anuladas)", filasIV([
-    ["Ventas registradas", ventasLista.length], ["Aves vendidas", vendidasAves],
-    ...(admin ? ([
-      ["Libras vendidas", `${dos(ventasLista.reduce((s, v) => s + n(v.peso_pesado_lb), 0))} lb`],
-      ["Total vendido", usd(ventasLista.reduce((s, v) => s + n(v.ingreso_usd), 0))],
-      ["Por cobrar", usd(ventasLista.reduce((s, v) => s + n(v.saldo_usd), 0))],
-    ] as [string, string][]) : []),
-  ]), admin);
+  // Ventas separadas por tipo de producto (pollo vivo / procesado) y su total.
+  const filaTipo = (etiqueta: string, lista: typeof ventasLista) => ({
+    Tipo: etiqueta, Ventas: lista.length, Aves: lista.reduce((s, v) => s + n(v.aves_vendidas), 0),
+    ...(admin ? {
+      Libras: `${dos(lista.reduce((s, v) => s + n(v.peso_pesado_lb), 0))} lb`,
+      Total: usd(lista.reduce((s, v) => s + n(v.ingreso_usd), 0)),
+      "Por cobrar": usd(lista.reduce((s, v) => s + n(v.saldo_usd), 0)),
+    } : {}),
+  });
+  const filasVentas = [
+    filaTipo("Pollo vivo", ventasLista.filter((v) => (v.tipo_producto ?? "Vivo") === "Vivo")),
+    filaTipo("Procesado", ventasLista.filter((v) => v.tipo_producto === "Procesado")),
+    filaTipo("TOTAL", ventasLista),
+  ];
+  tabla("Ventas", "Por tipo de producto (sin anuladas)", filasVentas, admin);
 
   const score = dk.score;
   tabla("Score del lote", `Calificación: ${dos(score.total)} de 100 · ${score.nivel}`, (admin ? score.detalle : score.detalle.filter((x) => !["RENT", "COSTO_LB", "MARGEN_LB", "PCT_ALI"].includes(x.clave)))
