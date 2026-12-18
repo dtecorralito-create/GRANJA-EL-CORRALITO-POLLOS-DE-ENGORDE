@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Aviso, Boton, Campo, CampoNumero, Chips, Tarjeta } from "@/components/ui";
 import { IdOperacion } from "@/components/ui/IdOperacion";
 import { calcularMerma } from "@/lib/merma";
+import { analizarPesos, leerListaPesos, type UnidadLista } from "@/lib/analisis-pesos";
 import { GRAMOS_POR_LIBRA } from "@/lib/ventas";
 import { calcularCobro, MODOS_COBRO, type ModoCobro } from "@/lib/venta-cobro";
 
@@ -14,6 +15,9 @@ const moneda = (valor: number) => new Intl.NumberFormat("es-SV", { style: "curre
 export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, precioInicial, promedioPreventa }: Props) {
   const [tipo, setTipo] = useState<"Vivo" | "Procesado">("Vivo");
   const [aves, setAves] = useState("1");
+  const [conPreventa, setConPreventa] = useState(false);
+  const [textoPreventa, setTextoPreventa] = useState("");
+  const [unidadPreventa, setUnidadPreventa] = useState<UnidadLista>("auto");
   const [peso, setPeso] = useState("");
   const [pesos, setPesos] = useState<string[]>([""]);
   const [modoPeso, setModoPeso] = useState<"total" | "aves">("total");
@@ -26,8 +30,12 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
   const pesoLb = modoPeso === "aves" ? pesosLb.reduce((suma, valor) => suma + valor, 0) : Number(peso) / (unidad === "g" ? GRAMOS_POR_LIBRA : 1);
   const cobro = calcularCobro(modoCobro, { libras: pesoLb, aves: Number(aves) || 0, precioLb: Number(precio) || 0, importe: Number(importe) || 0, precioPollo: Number(precioPollo) || 0 });
   const precioNum = cobro.precioLb;
-  const pesoVivo = (promedioPreventa ?? 0) * Number(aves);
-  const conMerma = tipo === "Procesado" && promedioPreventa !== null;
+  // Pesaje preventa escrito en esta misma venta: si hay lista, la merma se calcula con ella.
+  const listaPreventa = useMemo(() => (conPreventa ? leerListaPesos(textoPreventa, unidadPreventa) : null), [conPreventa, textoPreventa, unidadPreventa]);
+  const analisisPreventa = useMemo(() => (listaPreventa?.pesosLb.length ? analizarPesos(listaPreventa.pesosLb) : null), [listaPreventa]);
+  const promedioVivo = analisisPreventa ? analisisPreventa.promedio : promedioPreventa;
+  const pesoVivo = (promedioVivo ?? 0) * Number(aves);
+  const conMerma = tipo === "Procesado" && promedioVivo !== null;
   const merma = useMemo(() => calcularMerma(pesoVivo, pesoLb, precioNum, conMerma), [pesoVivo, pesoLb, precioNum, conMerma]);
   const total = cobro.total;
   const semaforo = merma.semaforo === "verde" ? "Bien" : merma.semaforo === "rojo" ? "Mal" : "Atención";
@@ -46,6 +54,19 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
       {modoCobro === "importe" && <CampoNumero etiqueta="Importe total cobrado" unidad="USD" name="importe_total" type="number" min="0.01" step="0.01" inputMode="decimal" value={importe} onChange={(e) => setImporte(e.target.value)} required />}
       {modoCobro === "pollo" && <CampoNumero etiqueta="Precio por pollo" unidad="USD/ave" name="precio_pollo" type="number" min="0.01" step="0.01" inputMode="decimal" value={precioPollo} onChange={(e) => setPrecioPollo(e.target.value)} required />}
     </>}
+    <section className="campo-completo rounded-xl border border-gray-200 bg-gray-50 p-3">
+      <label className="flex min-h-12 items-center gap-3 font-semibold text-gray-900"><input className="h-5 w-5" type="checkbox" checked={conPreventa} onChange={(e) => setConPreventa(e.target.checked)} />Registrar pesaje preventa (peso vivo de estas aves)</label>
+      {conPreventa && <div className="mt-2 space-y-2">
+        <label className="grid gap-1 text-sm font-medium text-gray-900">Pega o escribe el peso vivo de cada ave, uno por línea
+          <textarea value={textoPreventa} onChange={(e) => setTextoPreventa(e.target.value)} rows={6} placeholder={"1. 6.85\n2. 7.10\n3. 6.90\n…"} className="w-full rounded-xl border border-gray-300 bg-white p-3 font-mono text-base tabular-nums" />
+        </label>
+        <label className="flex items-center gap-2 text-sm text-gray-800">Unidad<select value={unidadPreventa} onChange={(e) => setUnidadPreventa(e.target.value as UnidadLista)} className="min-h-10 rounded-lg border border-gray-300 bg-white px-2"><option value="auto">Detectar sola</option><option value="lb">Libras</option><option value="g">Gramos</option></select></label>
+        {analisisPreventa && <p className="text-sm tabular-nums text-gray-900"><strong>{analisisPreventa.n}</strong> aves · promedio <strong>{analisisPreventa.promedio.toFixed(2)} lb</strong> · total {analisisPreventa.total.toFixed(2)} lb vivas · uniformidad {analisisPreventa.uniformidad.toFixed(1)} %{tipo === "Vivo" ? " · en pollo vivo no hay merma" : ""}</p>}
+        {analisisPreventa && Number(aves) > 0 && analisisPreventa.n !== Number(aves) && <p className="text-sm font-semibold text-amber-800">Pesaste {analisisPreventa.n} aves y vendes {aves}: la merma se calcula con el promedio de las pesadas.</p>}
+        {listaPreventa && listaPreventa.ignoradas.length > 0 && <p className="text-xs text-gray-600">Líneas ignoradas: {listaPreventa.ignoradas.slice(0, 3).join(" · ")}</p>}
+        <input type="hidden" name="preventa_lista" value={JSON.stringify(listaPreventa?.pesosLb ?? [])} />
+      </div>}
+    </section>
     <Chips etiqueta="Forma de pago" name="forma_pago" opciones={["Efectivo", "Transferencia", "Crédito"]} />
     <details className="campo-completo"><summary>Más datos</summary><div className="rejilla-formulario">
       <Campo etiqueta="Teléfono (opcional)"><input name="telefono" type="tel" inputMode="tel" /></Campo>
@@ -54,8 +75,8 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
       <label className="campo-completo flex min-h-12 items-center gap-3"><input className="h-5 w-5" type="checkbox" name="entregado" value="si" defaultChecked /><span><strong>Sí, entregado</strong><small className="block text-slate-600">Marca No si es un encargo pagado o registrado que aún no se entrega; aparecerá en el filtro Por entregar.</small></span></label>
     </div></details>
     {admin && <section className="campo-completo" aria-live="polite"><h3>Total a cobrar</h3><p className="kpi-grande">{moneda(total)}</p><p>{pesoLb.toFixed(2)} lb · {Math.round(pesoLb * GRAMOS_POR_LIBRA)} g</p><p><strong>Precio promedio: {pesoLb > 0 ? `$${cobro.precioLb.toFixed(4)} por lb` : "escribe el peso"}</strong>{modoCobro === "pollo" && Number(aves) > 0 ? ` · ${aves} pollos × $${(Number(precioPollo) || 0).toFixed(2)}` : ""}</p>
-      {tipo === "Vivo" ? <Aviso tipo="exito">Pollo vivo: el cliente pesa el mismo pollo vivo, no hay merma.</Aviso> : promedioPreventa === null ? <Aviso tipo="exito">Sin pesaje preventa: no se calcula merma.</Aviso> : <div><p>Peso vivo de referencia: {pesoVivo.toFixed(2)} lb · Merma: {Number(merma.mermaLb).toFixed(2)} lb ({Number(merma.mermaG).toFixed(0)} g), {Number(merma.mermaPct).toFixed(1)}% · Rendimiento: {Number(merma.rendimientoPct).toFixed(1)}%</p><p><span className={`semaforo semaforo-${semaforo.toLowerCase()}`}>{semaforo}</span></p></div>}
-      {tipo === "Procesado" && promedioPreventa === null && <Link href={`/lotes/${encodeURIComponent(loteId)}/control/preventa`}>Hacer pesaje preventa</Link>}
+      {tipo === "Vivo" ? <Aviso tipo="exito">Pollo vivo: el cliente pesa el mismo pollo vivo, no hay merma.</Aviso> : promedioVivo === null ? <Aviso tipo="exito">Sin pesaje preventa: no se calcula merma.</Aviso> : <div><p>Peso vivo de referencia: {pesoVivo.toFixed(2)} lb · Merma: {Number(merma.mermaLb).toFixed(2)} lb ({Number(merma.mermaG).toFixed(0)} g), {Number(merma.mermaPct).toFixed(1)}% · Rendimiento: {Number(merma.rendimientoPct).toFixed(1)}%</p><p><span className={`semaforo semaforo-${semaforo.toLowerCase()}`}>{semaforo}</span></p></div>}
+      {tipo === "Procesado" && promedioVivo === null && !conPreventa && <Link href={`/lotes/${encodeURIComponent(loteId)}/control/preventa`}>Hacer pesaje preventa</Link>}
     </section>}
     <input type="hidden" name="modo_peso" value={modoPeso} />
     <div className="campo-completo venta-formulario-pie"><Boton className="w-full" type="submit">Guardar venta</Boton></div>
