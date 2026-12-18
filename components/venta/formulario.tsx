@@ -8,31 +8,35 @@ import { leerListaPesos } from "@/lib/analisis-pesos";
 import { GRAMOS_POR_LIBRA } from "@/lib/ventas";
 import { calcularCobro, MODOS_COBRO, type ModoCobro } from "@/lib/venta-cobro";
 
-type Props = { action: (data: FormData) => void | Promise<void>; loteId: string; admin: boolean; fecha: string; idOperacion: string; precioInicial?: number; promedioPreventa: number | null };
+// Datos para precargar el formulario al corregir una venta anulada.
+export type VentaInicial = { origen: string; tipo: "Vivo" | "Procesado"; fecha: string; cliente: string; aves: number; pesoLb: number; pesosLb: number[]; vivoAveLb: number | null; precioLb: number; importe: number | null; envio: number; formaPago: string; telefono: string; lugar: string; obs: string; entregado: boolean };
+type Props = { action: (data: FormData) => void | Promise<void>; loteId: string; admin: boolean; fecha: string; idOperacion: string; precioInicial?: number; promedioPreventa: number | null; inicial?: VentaInicial | null };
 type FilaAve = { vivo: string; cliente: string };
 const moneda = (valor: number) => new Intl.NumberFormat("es-SV", { style: "currency", currency: "USD" }).format(valor);
 const num = (v: string) => { const n = Number(v.replace(",", ".")); return Number.isFinite(n) && n > 0 ? n : 0; };
 
-export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, precioInicial }: Props) {
-  const [tipo, setTipo] = useState<"Vivo" | "Procesado">("Vivo");
+export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, precioInicial, inicial }: Props) {
+  const ini = inicial ?? null;
+  const iniPorAve = Boolean(ini && ini.pesosLb.length === ini.aves && ini.aves > 0);
+  const [tipo, setTipo] = useState<"Vivo" | "Procesado">(ini?.tipo ?? "Vivo");
   const [unidad, setUnidad] = useState<"lb" | "g">("lb");
   const aLb = (v: number) => (unidad === "g" ? v / GRAMOS_POR_LIBRA : v);
   // Pollo vivo
-  const [aves, setAves] = useState("1");
-  const [peso, setPeso] = useState("");
-  const [pesos, setPesos] = useState<string[]>([""]);
-  const [modoPeso, setModoPeso] = useState<"total" | "aves">("total");
+  const [aves, setAves] = useState(ini ? String(ini.aves) : "1");
+  const [peso, setPeso] = useState(ini ? String(ini.pesoLb) : "");
+  const [pesos, setPesos] = useState<string[]>(ini && iniPorAve ? ini.pesosLb.map(String) : [""]);
+  const [modoPeso, setModoPeso] = useState<"total" | "aves">(ini && iniPorAve ? "aves" : "total");
   // Procesado: una fila por ave con su peso vivo y el peso que llegó al cliente
-  const [filas, setFilas] = useState<FilaAve[]>([{ vivo: "", cliente: "" }]);
-  const [modoCliente, setModoCliente] = useState<"ave" | "total">("ave");
-  const [totalCliente, setTotalCliente] = useState("");
+  const [filas, setFilas] = useState<FilaAve[]>(ini?.tipo === "Procesado" ? Array.from({ length: Math.max(1, ini.aves) }, (_, i) => ({ vivo: ini.vivoAveLb ? String(Math.round(ini.vivoAveLb * 100) / 100) : "", cliente: iniPorAve ? String(ini.pesosLb[i]) : "" })) : [{ vivo: "", cliente: "" }]);
+  const [modoCliente, setModoCliente] = useState<"ave" | "total">(ini?.tipo === "Procesado" && !iniPorAve ? "total" : "ave");
+  const [totalCliente, setTotalCliente] = useState(ini?.tipo === "Procesado" && !iniPorAve ? String(ini.pesoLb) : "");
   const [textoLista, setTextoLista] = useState("");
   // Cobro
-  const [precio, setPrecio] = useState(admin ? String(precioInicial ?? 0) : "");
-  const [modoCobro, setModoCobro] = useState<ModoCobro>("libra");
-  const [importe, setImporte] = useState("");
+  const [precio, setPrecio] = useState(admin ? String(ini ? ini.precioLb : precioInicial ?? 0) : "");
+  const [modoCobro, setModoCobro] = useState<ModoCobro>(ini?.importe != null ? "importe" : "libra");
+  const [importe, setImporte] = useState(ini?.importe != null ? String(ini.importe) : "");
   const [precioPollo, setPrecioPollo] = useState("");
-  const [envio, setEnvio] = useState("");
+  const [envio, setEnvio] = useState(ini && ini.envio > 0 ? String(ini.envio) : "");
   const envioNum = num(envio);
 
   const procesado = tipo === "Procesado";
@@ -65,11 +69,11 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
   };
   const campoCelda = "min-h-12 w-full min-w-24 rounded-lg border border-gray-300 bg-white px-2 text-base tabular-nums";
 
-  return <Tarjeta><h2>Nueva venta</h2><form action={action} className="rejilla-formulario venta-formulario">
+  return <Tarjeta><h2>{ini ? "Corregir venta" : "Nueva venta"}</h2>{ini && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">La venta anterior quedó anulada. Revisa los datos, agrega lo que faltó (por ejemplo el envío) y guarda: se crea una venta nueva.</p>}<form action={action} className="rejilla-formulario venta-formulario">
     <input type="hidden" name="id_lote" value={loteId} /><IdOperacion valor={idOperacion} />
     <fieldset className="grupo-chips campo-completo"><legend>¿Qué vendes?</legend><div className="chips">{(["Vivo", "Procesado"] as const).map((opcion) => <label className="chip-opcion" key={opcion}><input type="radio" name="tipo_producto" value={opcion} checked={tipo === opcion} onChange={() => setTipo(opcion)} /><span>{opcion === "Vivo" ? "🐔 Pollo vivo" : "🔪 Procesado"}</span></label>)}</div></fieldset>
-    <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={fecha} required /></Campo>
-    <Campo etiqueta="Cliente (opcional)"><input name="cliente" placeholder="Consumidor final" /></Campo>
+    <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={ini?.fecha ?? fecha} required /></Campo>
+    <Campo etiqueta="Cliente (opcional)"><input name="cliente" placeholder="Consumidor final" defaultValue={ini?.cliente ?? ""} /></Campo>
     <fieldset className="grupo-chips campo-completo"><legend>Unidad del peso</legend><div className="chips">{(["lb", "g"] as const).map((opcion) => <label className="chip-opcion" key={opcion}><input type="radio" name="unidad_peso" value={opcion} checked={unidad === opcion} onChange={() => setUnidad(opcion)} /><span>{opcion}</span></label>)}</div></fieldset>
 
     {!procesado && <>
@@ -119,12 +123,12 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
       <CampoNumero etiqueta="Envío (opcional)" unidad="USD" name="envio" type="number" min="0" step="0.01" inputMode="decimal" value={envio} onChange={(e) => setEnvio(e.target.value)} placeholder="0.00" />
       {modoCobro === "pollo" && <CampoNumero etiqueta="Precio por pollo" unidad="USD/ave" name="precio_pollo" type="number" min="0.01" step="0.01" inputMode="decimal" value={precioPollo} onChange={(e) => setPrecioPollo(e.target.value)} required />}
     </>}
-    <Chips etiqueta="Forma de pago" name="forma_pago" opciones={["Efectivo", "Transferencia", "Crédito"]} />
+    <Chips etiqueta="Forma de pago" name="forma_pago" opciones={["Efectivo", "Transferencia", "Crédito"]} valor={ini?.formaPago} />
     <details className="campo-completo"><summary>Más datos</summary><div className="rejilla-formulario">
-      <Campo etiqueta="Teléfono (opcional)"><input name="telefono" type="tel" inputMode="tel" /></Campo>
-      <Campo etiqueta="Lugar de entrega"><input name="lugar" /></Campo>
-      <Campo etiqueta="Observación"><input name="obs" /></Campo>
-      <label className="campo-completo flex min-h-12 items-center gap-3"><input className="h-5 w-5" type="checkbox" name="entregado" value="si" defaultChecked /><span><strong>Sí, entregado</strong><small className="block text-slate-600">Marca No si es un encargo pagado o registrado que aún no se entrega; aparecerá en el filtro Por entregar.</small></span></label>
+      <Campo etiqueta="Teléfono (opcional)"><input name="telefono" type="tel" inputMode="tel" defaultValue={ini?.telefono ?? ""} /></Campo>
+      <Campo etiqueta="Lugar de entrega"><input name="lugar" defaultValue={ini?.lugar ?? ""} /></Campo>
+      <Campo etiqueta="Observación"><input name="obs" defaultValue={ini?.obs ?? ""} /></Campo>
+      <label className="campo-completo flex min-h-12 items-center gap-3"><input className="h-5 w-5" type="checkbox" name="entregado" value="si" defaultChecked={ini ? ini.entregado : true} /><span><strong>Sí, entregado</strong><small className="block text-slate-600">Marca No si es un encargo pagado o registrado que aún no se entrega; aparecerá en el filtro Por entregar.</small></span></label>
     </div></details>
     {admin && <section className="campo-completo" aria-live="polite"><h3>Total a cobrar</h3><p className="kpi-grande">{moneda(cobro.total + envioNum)}</p>{envioNum > 0 && <p className="tabular-nums">Pollo {moneda(cobro.total)} + envío {moneda(envioNum)}</p>}<p>{pesoLb.toFixed(2)} lb · {Math.round(pesoLb * GRAMOS_POR_LIBRA)} g{procesado ? ` · ${avesProc} aves` : ""}</p><p><strong>Precio promedio: {pesoLb > 0 ? `$${cobro.precioLb.toFixed(4)} por lb` : "escribe el peso"}</strong>{modoCobro === "pollo" && avesNum > 0 ? ` · ${avesNum} pollos × $${(Number(precioPollo) || 0).toFixed(2)}` : ""}</p>
       {!procesado ? <Aviso tipo="exito">Pollo vivo: el cliente pesa el mismo pollo vivo, no hay merma.</Aviso> : totalVivo > 0 && pesoLb > 0 ? <div><p>Peso vivo: {totalVivo.toFixed(2)} lb · Merma: {Number(merma.mermaLb).toFixed(2)} lb ({Number(merma.mermaG).toFixed(0)} g), {Number(merma.mermaPct).toFixed(1)}% · Rendimiento: {Number(merma.rendimientoPct).toFixed(1)}%</p><p><span className={`semaforo semaforo-${semaforo.toLowerCase()}`}>{semaforo}</span></p></div> : <Aviso tipo="exito">Escribe el peso vivo y el peso al cliente para ver la merma.</Aviso>}

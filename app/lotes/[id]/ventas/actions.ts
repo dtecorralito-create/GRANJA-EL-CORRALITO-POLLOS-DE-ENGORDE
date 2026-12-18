@@ -107,6 +107,18 @@ export async function anularVenta(formData: FormData) {
   revalidatePath(`/lotes/${encodeURIComponent(idLote)}/ventas`);
 }
 
+// Anula la venta y abre el formulario con sus datos para registrarla de nuevo corregida.
+export async function anularYCorregir(formData: FormData) {
+  const { supabase } = await exigirUsuario("admin");
+  const idLote = valor(formData, "id_lote");
+  const idVenta = valor(formData, "id_venta");
+  const motivo = valor(formData, "motivo") || "Corrección de datos";
+  const { error } = await supabase.rpc("anular_venta", { p_id_venta: idVenta, p_motivo: `Corrección: ${motivo}` });
+  if (error) redirigirError(idLote, error.message, valor(formData, "id_operacion"));
+  revalidatePath(`/lotes/${encodeURIComponent(idLote)}/ventas`);
+  redirect(`/lotes/${encodeURIComponent(idLote)}/ventas?nueva=1&copia=${encodeURIComponent(idVenta)}`);
+}
+
 export async function registrarCobro(formData: FormData) {
   const { supabase } = await exigirUsuario("admin");
   const idLote = valor(formData, "id_lote");

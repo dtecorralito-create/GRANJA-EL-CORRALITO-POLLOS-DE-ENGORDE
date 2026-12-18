@@ -4,16 +4,16 @@ import { exigirUsuario } from "@/lib/auth";
 import { hoyGranja } from "@/lib/lotes";
 import { saldoVenta, estadoPago } from "@/lib/ventas";
 import { Aviso, EstadoVacio, Pestanas } from "@/components/ui";
-import { FormularioVenta } from "@/components/venta/formulario";
+import { FormularioVenta, type VentaInicial } from "@/components/venta/formulario";
 import { ListaVentas, type VentaLista } from "@/components/venta/lista-ventas";
 import { SelectorLoteVenta, type OpcionLoteVenta } from "@/components/venta/selector-lote";
 import { crearVenta } from "./actions";
 
-export default async function Ventas({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ filtro?: string; tipo?: string; mensaje?: string; error?: string; id_operacion?: string; nueva?: string }> }) {
+export default async function Ventas({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ filtro?: string; tipo?: string; mensaje?: string; error?: string; id_operacion?: string; nueva?: string; copia?: string }> }) {
   const { supabase, perfil } = await exigirUsuario();
   const { id } = await params;
   const loteId = decodeURIComponent(id);
-  const { filtro = "Todas", tipo = "Todos", mensaje, error, id_operacion, nueva } = await searchParams;
+  const { filtro = "Todas", tipo = "Todos", mensaje, error, id_operacion, nueva, copia } = await searchParams;
   const { data: lote } = await supabase.from("lotes").select("id_lote,estado").eq("id_lote", loteId).maybeSingle();
   if (!lote) notFound();
   const admin = perfil.rol === "admin";
@@ -42,7 +42,20 @@ export default async function Ventas({ params, searchParams }: { params: Promise
   };
   const usd = (x: number) => new Intl.NumberFormat("es-SV", { style: "currency", currency: "USD" }).format(x);
   const hrefTipo = (t: string) => `/lotes/${encodeURIComponent(id)}/ventas?filtro=${encodeURIComponent(filtro)}&tipo=${encodeURIComponent(t)}`;
-  const formulario = lote.estado === "Activo" ? <FormularioVenta action={crearVenta} loteId={loteId} admin={admin} fecha={hoyGranja()} idOperacion={id_operacion ?? crypto.randomUUID()} promedioPreventa={promedio} {...(admin ? { precioInicial: Number(precioDefault?.data?.valor ?? 0) } : {})} /> : undefined;
+  // Corregir: precarga el formulario con los datos de la venta anulada.
+  const original = admin && copia ? (ventas ?? []).find((v) => v.id_venta === copia) as (Record<string, unknown> & { id_venta: string }) | undefined : undefined;
+  const nn = (x: unknown) => Number(x ?? 0) || 0;
+  const inicial: VentaInicial | null = original ? (() => {
+    const pesoLb = nn(original.peso_pesado_lb); const envio = nn(original.envio_usd); const precioLb = nn(original.precio_usd_lb);
+    const producto = Math.round((nn(original.ingreso_usd) - envio) * 100) / 100;
+    const lista = Array.isArray(original.pesos_json) ? (original.pesos_json as unknown[]).map(Number).filter((v) => v > 0) : [];
+    const aves = nn(original.aves_vendidas);
+    return { origen: original.id_venta, tipo: original.tipo_producto === "Procesado" ? "Procesado" : "Vivo", fecha: String(original.fecha ?? hoyGranja()), cliente: original.cliente && original.cliente !== "Consumidor final" ? String(original.cliente) : "",
+      aves, pesoLb, pesosLb: lista, vivoAveLb: nn(original.peso_vivo_ref_lb) > 0 && aves > 0 ? nn(original.peso_vivo_ref_lb) / aves : null,
+      precioLb, importe: Math.abs(Math.round(pesoLb * precioLb * 100) / 100 - producto) > 0.009 ? producto : null, envio,
+      formaPago: String(original.forma_pago ?? "Efectivo"), telefono: String(original.telefono ?? ""), lugar: String(original.lugar_entrega ?? ""), obs: String(original.obs ?? ""), entregado: Boolean(original.entregado) };
+  })() : null;
+  const formulario = lote.estado === "Activo" ? <FormularioVenta key={inicial?.origen ?? "nueva"} inicial={inicial} action={crearVenta} loteId={loteId} admin={admin} fecha={hoyGranja()} idOperacion={id_operacion ?? crypto.randomUUID()} promedioPreventa={promedio} {...(admin ? { precioInicial: Number(precioDefault?.data?.valor ?? 0) } : {})} /> : undefined;
   return <main className="panel">
     <h1>Ventas del lote</h1>
     <SelectorLoteVenta lotes={opcionesLote} seleccionado={loteId} destino="lote" />
