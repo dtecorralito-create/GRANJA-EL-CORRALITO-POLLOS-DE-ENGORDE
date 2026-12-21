@@ -22,9 +22,15 @@ export function FormularioDiario({ idLote, hoy, idRegistro, activo, stock, tipoI
   const [mezcla, setMezcla] = useState(false);
   const [tipo2, setTipo2] = useState<string>(tipos.find((t) => t !== tipoInicial) ?? "Inicial");
   const [cantidad2, setCantidad2] = useState("");
+  const [consumo, setConsumo] = useState("");
+  const [unidad, setUnidad] = useState("lb");
   const saldo2 = stock[tipo2] ?? 0;
   const saldo = stock[tipo] ?? 0;
-  const restante = useMemo(() => saldo - (Number(cantidadBodega) || 0), [saldo, cantidadBodega]);
+  // Con dos alimentos, el consumo escrito es el TOTAL del día: al primero le toca lo que falta.
+  const totalLb = (Number(consumo) || 0) / (unidad === "g" ? 453.59237 : 1);
+  const parte1 = Math.max(0, totalLb - (Number(cantidad2) || 0));
+  const entregado1 = mezcla ? parte1 : Number(cantidadBodega) || 0;
+  const restante = useMemo(() => saldo - entregado1, [saldo, entregado1]);
   const sinCompra = saldo <= 0;
   useEffect(() => {
     if (estado === inicial) return;
@@ -34,6 +40,7 @@ export function FormularioDiario({ idLote, hoy, idRegistro, activo, stock, tipoI
       setCantidadBodega("");
       setMezcla(false);
       setCantidad2("");
+      setConsumo("");
     }
     setVersion((v) => v + 1);
   }, [estado]);
@@ -47,21 +54,23 @@ export function FormularioDiario({ idLote, hoy, idRegistro, activo, stock, tipoI
       <input type="hidden" name="id_registro" value={idActual} />
       <input type="hidden" name="id_operacion" value={idActual} />
       <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={hoy} max={hoy} required disabled={!activo} /></Campo>
-      <CampoNumero etiqueta={mezcla ? `Consumo de ${tipo} (solo este alimento)` : "Consumo de alimento"} unidad="lb o g" name="consumo" type="number" min="0" step="any" disabled={!activo} />
-      <div className="campo-completo"><Campo etiqueta="Unidad del consumo"><select name="unidad" defaultValue="lb"><option value="lb">Libras (lb)</option><option value="g">Gramos (g)</option></select></Campo></div>
+      <CampoNumero etiqueta="Consumo total del día" unidad="lb o g" name="consumo" type="number" min="0" step="any" value={consumo} onChange={(e) => setConsumo(e.target.value)} disabled={!activo} />
+      <div className="campo-completo"><Campo etiqueta="Unidad del consumo"><select name="unidad" value={unidad} onChange={(e) => setUnidad(e.target.value)}><option value="lb">Libras (lb)</option><option value="g">Gramos (g)</option></select></Campo></div>
       <div className="campo-completo"><Campo etiqueta="Tipo de alimento"><select name="tipo_alimento" value={tipo} onChange={(e) => { const nuevo = e.target.value; setTipo(nuevo); if (nuevo === tipo2) setTipo2(tipos.find((t) => t !== nuevo) ?? "Inicial"); }}>{tipos.map((t) => <option key={t}>{t}</option>)}</select></Campo><p className="tabular-nums">En bodega: {saldo.toFixed(2)} lb ({(saldo / 100).toFixed(2)} bultos)</p></div>
       <div className="campo-completo rounded-xl border border-slate-200 p-4">
         <label className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" name="entregar_bodega" checked={entregar} onChange={(e) => setEntregar(e.target.checked)} disabled={!activo || sinCompra} />Entregar alimento desde bodega</label>
-        {entregar && <><CampoNumero etiqueta="Alimento entregado hoy" unidad="lb" name="cantidad_bodega" type="number" inputMode="decimal" min="0.01" max={saldo} step="any" value={cantidadBodega} onChange={(e) => setCantidadBodega(e.target.value)} required /><p aria-live="polite" className="tabular-nums">Quedarán {Math.max(0, restante).toFixed(2)} lb ({(Math.max(0, restante) / 100).toFixed(2)} bultos) de {tipo}.</p></>}
+        {entregar && mezcla && <p aria-live="polite" className="tabular-nums">Saldrán de bodega {parte1.toFixed(2)} lb de {tipo} y {(Number(cantidad2) || 0).toFixed(2)} lb de {tipo2}. Quedarán {Math.max(0, restante).toFixed(2)} lb de {tipo}.</p>}
+        {entregar && !mezcla && <><CampoNumero etiqueta="Alimento entregado hoy" unidad="lb" name="cantidad_bodega" type="number" inputMode="decimal" min="0.01" max={saldo} step="any" value={cantidadBodega} onChange={(e) => setCantidadBodega(e.target.value)} required /><p aria-live="polite" className="tabular-nums">Quedarán {Math.max(0, restante).toFixed(2)} lb ({(Math.max(0, restante) / 100).toFixed(2)} bultos) de {tipo}.</p></>}
         {sinCompra && <Aviso>No hay compras de {tipo} en bodega. <Link href={`/lotes/${encodeURIComponent(idLote)}/alimento`}>Ir a Bodega › Registrar compra</Link></Aviso>}
       </div>
       <div className="campo-completo rounded-xl border border-slate-200 p-4">
-        <label className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" name="mezcla" checked={mezcla} onChange={(e) => setMezcla(e.target.checked)} disabled={!activo} />Mezclo con otro alimento hoy (cambio de etapa)</label>
+        <label className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" name="mezcla" checked={mezcla} onChange={(e) => setMezcla(e.target.checked)} disabled={!activo} />Hoy di dos tipos de alimento (divide el consumo total)</label>
         {mezcla && <>
           <Campo etiqueta="Segundo alimento"><select name="tipo_mezcla" value={tipo2} onChange={(e) => setTipo2(e.target.value)}>{tipos.filter((t) => t !== tipo).map((t) => <option key={t}>{t}</option>)}</select></Campo>
-          <CampoNumero etiqueta={`Consumo de ${tipo2}`} unidad="lb" name="consumo_mezcla" type="number" inputMode="decimal" min="0.01" step="any" value={cantidad2} onChange={(e) => setCantidad2(e.target.value)} required />
-          <p className="tabular-nums">En bodega: {saldo2.toFixed(2)} lb de {tipo2}.{entregar ? " También se descontará de bodega." : ""}</p>
-          <p className="text-sm text-gray-700">Cada campo es solo de su alimento: el total del día se suma solo.</p>
+          <CampoNumero etiqueta={`¿Cuánto fue de ${tipo2}?`} unidad="lb" name="consumo_mezcla" type="number" inputMode="decimal" min="0.01" step="any" value={cantidad2} onChange={(e) => setCantidad2(e.target.value)} required />
+          <p aria-live="polite" className="tabular-nums font-medium">Total {totalLb.toFixed(2)} lb = {parte1.toFixed(2)} lb de {tipo} + {(Number(cantidad2) || 0).toFixed(2)} lb de {tipo2}</p>
+          {(Number(cantidad2) || 0) >= totalLb && totalLb > 0 && <Aviso>La parte de {tipo2} debe ser menor que el consumo total del día.</Aviso>}
+          <p className="tabular-nums">En bodega: {saldo2.toFixed(2)} lb de {tipo2}.</p>
         </>}
       </div>
       <CampoNumero etiqueta="Agua" unidad="L" name="agua" type="number" min="0" step="any" disabled={!activo} />

@@ -31,13 +31,24 @@ export async function guardarDiario(_estado: EstadoDiario, form: FormData): Prom
   const idOperacion = String(form.get("id_operacion") ?? "");
   const entregar = form.get("entregar_bodega") === "on";
   const tipo = String(form.get("tipo_alimento") ?? "").trim();
-  const cantidadBodega = entregar ? Number(form.get("cantidad_bodega") ?? 0) : 0;
+  const totalLb = unidad === "g" ? cantidad / 453.59237 : cantidad;
+  // Dos alimentos el mismo día: "consumo" es el TOTAL del día y "consumo_mezcla" la parte del
+  // segundo alimento. La parte del primero es la diferencia (nunca se suman de más).
+  const mezcla = form.get("mezcla") === "on";
+  const tipo2 = String(form.get("tipo_mezcla") ?? "").trim();
+  const cantidad2 = mezcla ? Number(form.get("consumo_mezcla") ?? 0) : 0;
+  if (mezcla && (!tipo || !tipo2 || tipo2 === tipo || !Number.isFinite(cantidad2) || cantidad2 <= 0 || cantidad2 >= totalLb)) {
+    return { error: "Con dos alimentos: elige dos tipos distintos y escribe la parte del segundo alimento, que debe ser menor que el consumo total del día." };
+  }
+  const principalLb = mezcla ? totalLb - cantidad2 : totalLb;
+  // Con dos alimentos, de bodega sale lo que se consumió de cada uno.
+  const cantidadBodega = !entregar ? 0 : mezcla ? principalLb : Number(form.get("cantidad_bodega") ?? 0);
   if (!/^[0-9a-f-]{36}$/i.test(idOperacion) || (entregar && (!tipo || !Number.isFinite(cantidadBodega) || cantidadBodega <= 0))) return { error: "Revisa el tipo y la cantidad que entregarás de bodega." };
   const { data, error } = await supabase.rpc("registrar_diario", {
     p_id_registro: idRegistro,
     p_id_lote: idLote,
     p_fecha: fecha,
-    p_consumo_alimento_lb: unidad === "g" ? cantidad / 453.59237 : cantidad,
+    p_consumo_alimento_lb: principalLb,
     p_tipo_alimento: tipo || null,
     p_cantidad_bodega_lb: cantidadBodega,
     p_agua: agua,
@@ -48,17 +59,12 @@ export async function guardarDiario(_estado: EstadoDiario, form: FormData): Prom
   });
   if (error) return { error: error.message.includes("GRANJA:") ? error.message.slice(error.message.indexOf("GRANJA:")) : "No se pudo guardar el registro. Inténtalo de nuevo." };
 
-  // Mezcla: el segundo alimento del día se guarda como otro registro de la misma fecha
-  // (el análisis del día suma ambos). Si se entrega de bodega, sale de su propio saldo.
-  if (form.get("mezcla") === "on") {
-    const tipo2 = String(form.get("tipo_mezcla") ?? "").trim();
-    const cantidad2 = Number(form.get("consumo_mezcla") ?? 0);
+  // Segundo alimento del día: otro registro de la misma fecha (el análisis del día suma ambos
+  // y el total coincide con el consumo escrito). Si se entrega de bodega, sale de su propio saldo.
+  if (mezcla) {
     // Id del segundo alimento derivado del registro principal: nunca vacío y sin duplicar al reintentar.
     const h = createHash("sha256").update(`${idOperacion}:mezcla`).digest("hex");
     const idMezcla = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
-    if (!tipo2 || tipo2 === tipo || !Number.isFinite(cantidad2) || cantidad2 <= 0) {
-      return { error: `Se guardó ${tipo || "el primer alimento"}, pero revisa el segundo alimento de la mezcla (tipo distinto y cantidad mayor que cero).` };
-    }
     const { error: errorMezcla } = await supabase.rpc("registrar_diario", {
       p_id_registro: idMezcla,
       p_id_lote: idLote,
@@ -69,7 +75,7 @@ export async function guardarDiario(_estado: EstadoDiario, form: FormData): Prom
       p_agua: null,
       p_temp_min_c: null,
       p_temp_max_c: null,
-      p_obs: `Mezcla con ${tipo || "otro alimento"}`,
+      p_obs: `Junto con ${tipo || "otro alimento"}`,
       p_id_operacion: idMezcla,
     });
     if (errorMezcla) {
