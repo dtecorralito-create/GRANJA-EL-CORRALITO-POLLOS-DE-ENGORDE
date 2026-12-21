@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Aviso, Boton, Campo, CampoNumero, Tarjeta } from "@/components/ui";
 import { guardarDiario, type EstadoDiario } from "@/app/lotes/[id]/control/diario/actions";
@@ -10,8 +10,11 @@ const tipos = ["Preinicial", "Inicial", "Crecimiento", "Engorde", "Finalizador",
 
 export function FormularioDiario({ idLote, hoy, idRegistro, activo, stock, tipoInicial }: { idLote: string; hoy: string; idRegistro: string; activo: boolean; stock: Record<string, number>; tipoInicial: string }) {
   const [estado, accion, pendiente] = useActionState(guardarDiario, inicial);
-  const idRegistroRef = useRef<HTMLInputElement>(null);
-  const idOperacionRef = useRef<HTMLInputElement>(null);
+  // Al terminar de guardar, React limpia el formulario por su cuenta y las listas vuelven a su
+  // primera opción aunque el estado no cambie. Volvemos a montar el formulario (key) para que
+  // lo que se ve coincida siempre con lo que se calcula y se envía.
+  const [version, setVersion] = useState(0);
+  const [idActual, setIdActual] = useState(idRegistro);
   const [tipo, setTipo] = useState(tipoInicial);
   const [entregar, setEntregar] = useState(false);
   const [cantidadBodega, setCantidadBodega] = useState("");
@@ -24,25 +27,29 @@ export function FormularioDiario({ idLote, hoy, idRegistro, activo, stock, tipoI
   const restante = useMemo(() => saldo - (Number(cantidadBodega) || 0), [saldo, cantidadBodega]);
   const sinCompra = saldo <= 0;
   useEffect(() => {
-    if (estado.exito && idRegistroRef.current && idOperacionRef.current) {
-      const id = crypto.randomUUID();
-      idRegistroRef.current.value = id;
-      idOperacionRef.current.value = id;
+    if (estado === inicial) return;
+    if (estado.exito) {
+      setIdActual(crypto.randomUUID());
+      setEntregar(false);
+      setCantidadBodega("");
+      setMezcla(false);
+      setCantidad2("");
     }
-  }, [estado.exito]);
+    setVersion((v) => v + 1);
+  }, [estado]);
   return <Tarjeta>
     <p>Anota el alimento consumido hoy. También puedes guardar una observación sin consumo.</p>
     {!activo && <Aviso>Este lote está cerrado. No se pueden agregar registros diarios.</Aviso>}
     {estado.error && <Aviso>{estado.error}</Aviso>}
     {estado.exito && <Aviso tipo="exito">{estado.exito}</Aviso>}
-    <form action={accion} className="rejilla-formulario">
+    <form key={version} action={accion} className="rejilla-formulario">
       <input type="hidden" name="id_lote" value={idLote} />
-      <input ref={idRegistroRef} type="hidden" name="id_registro" defaultValue={idRegistro} />
-      <input ref={idOperacionRef} type="hidden" name="id_operacion" defaultValue={idRegistro} />
+      <input type="hidden" name="id_registro" value={idActual} />
+      <input type="hidden" name="id_operacion" value={idActual} />
       <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={hoy} max={hoy} required disabled={!activo} /></Campo>
       <CampoNumero etiqueta={mezcla ? `Consumo de ${tipo} (solo este alimento)` : "Consumo de alimento"} unidad="lb o g" name="consumo" type="number" min="0" step="any" disabled={!activo} />
       <div className="campo-completo"><Campo etiqueta="Unidad del consumo"><select name="unidad" defaultValue="lb"><option value="lb">Libras (lb)</option><option value="g">Gramos (g)</option></select></Campo></div>
-      <div className="campo-completo"><Campo etiqueta="Tipo de alimento"><select name="tipo_alimento" value={tipo} onChange={(e) => setTipo(e.target.value)}>{tipos.map((t) => <option key={t}>{t}</option>)}</select></Campo><p className="tabular-nums">En bodega: {saldo.toFixed(2)} lb ({(saldo / 100).toFixed(2)} bultos)</p></div>
+      <div className="campo-completo"><Campo etiqueta="Tipo de alimento"><select name="tipo_alimento" value={tipo} onChange={(e) => { const nuevo = e.target.value; setTipo(nuevo); if (nuevo === tipo2) setTipo2(tipos.find((t) => t !== nuevo) ?? "Inicial"); }}>{tipos.map((t) => <option key={t}>{t}</option>)}</select></Campo><p className="tabular-nums">En bodega: {saldo.toFixed(2)} lb ({(saldo / 100).toFixed(2)} bultos)</p></div>
       <div className="campo-completo rounded-xl border border-slate-200 p-4">
         <label className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" name="entregar_bodega" checked={entregar} onChange={(e) => setEntregar(e.target.checked)} disabled={!activo || sinCompra} />Entregar alimento desde bodega</label>
         {entregar && <><CampoNumero etiqueta="Alimento entregado hoy" unidad="lb" name="cantidad_bodega" type="number" inputMode="decimal" min="0.01" max={saldo} step="any" value={cantidadBodega} onChange={(e) => setCantidadBodega(e.target.value)} required /><p aria-live="polite" className="tabular-nums">Quedarán {Math.max(0, restante).toFixed(2)} lb ({(Math.max(0, restante) / 100).toFixed(2)} bultos) de {tipo}.</p></>}
