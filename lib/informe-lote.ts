@@ -22,7 +22,7 @@ export async function seccionesResumenLote(supabase: Supabase, id: string, admin
       ? supabase.from("v_lotes").select("id_lote,fecha_ingreso,fecha_cierre,estado,aves_iniciales,dias_objetivo,genetica,galpon,area_m2,peso_inicial_lb,costo_pollito_total").eq("id_lote", id).maybeSingle()
       : supabase.from("v_lotes").select("id_lote,fecha_ingreso,fecha_cierre,estado,aves_iniciales,dias_objetivo,genetica,galpon,area_m2,peso_inicial_lb").eq("id_lote", id).maybeSingle(),
     supabase.from("v_lotes_resumen").select("bajas,vendidas,aves_vivas").eq("id_lote", id).maybeSingle(),
-    supabase.from("bajas").select("fecha,motivo,num_ave").eq("id_lote", id),
+    supabase.from("bajas").select("fecha,motivo").eq("id_lote", id),
     supabase.from("control_peso").select("edad_dias,peso_prom_lb").eq("id_lote", id).order("edad_dias"),
     supabase.from("tabla_referencia").select("genetica,edad_dias,peso_lb,consumo_dia_lb").order("edad_dias"),
     supabase.from("parametros").select("nombre,valor"),
@@ -39,7 +39,7 @@ export async function seccionesResumenLote(supabase: Supabase, id: string, admin
   ]);
 
   const L = lote as typeof lote & { costo_pollito_total?: number };
-  const conteoBajas = n(resumen?.bajas ?? (bajas ?? []).reduce((s, b) => s + n(b.num_ave ?? 1), 0));
+  const conteoBajas = n(resumen?.bajas ?? (bajas ?? []).length);
   const avesVivas = n(resumen?.aves_vivas);
   const inicial = n(L.aves_iniciales);
   const diasObjetivo = n(L.dias_objetivo ?? PARAMETROS_ETAPA.diasObjetivoDefault);
@@ -60,7 +60,7 @@ export async function seccionesResumenLote(supabase: Supabase, id: string, admin
     alimentoLb: (entregas ?? []).reduce((s, e) => s + n(e.cantidad_lb), 0),
     costoPollitos: admin ? n(L.costo_pollito_total) : 0, costoAlimento, costoSanidad, gastos: gastosLista,
     avesPorPesajeLb: (individuales ?? []).map((x) => n(x.peso_vivo_lb)), dias: Math.max(1, etapa.dia), edad: etapa.dia,
-    areaM2: n(L.area_m2), bajasSerie: (bajas ?? []).map((x) => ({ fecha: x.fecha, aves: n(x.num_ave ?? 1) })), parametros: p,
+    areaM2: n(L.area_m2), bajasSerie: (bajas ?? []).map((x) => ({ fecha: x.fecha, aves: 1 })), parametros: p,
   });
   const ultimoPeso = (pesos ?? []).length ? n((pesos ?? [])[(pesos ?? []).length - 1].peso_prom_lb) : null;
   const pesoHoyRef = curva.find((f) => n(f.edad_dias) === etapa.dia)?.peso_lb ?? null;
@@ -96,7 +96,7 @@ export async function seccionesResumenLote(supabase: Supabase, id: string, admin
   ]));
 
   const motivos = new Map<string, number>();
-  for (const b of bajas ?? []) motivos.set(b.motivo || "Sin motivo", (motivos.get(b.motivo || "Sin motivo") ?? 0) + n(b.num_ave ?? 1));
+  for (const b of bajas ?? []) motivos.set(b.motivo || "Sin motivo", (motivos.get(b.motivo || "Sin motivo") ?? 0) + 1);
   tabla("Mortalidad por motivo", "Bajas acumuladas", [...motivos].sort((a, b) => b[1] - a[1]).map(([Motivo, Aves]) => ({ Motivo, Aves, "% de las bajas": dos(conteoBajas ? (Aves / conteoBajas) * 100 : 0) })));
 
   const tipos = new Map<string, { lb: number; costo: number }>();

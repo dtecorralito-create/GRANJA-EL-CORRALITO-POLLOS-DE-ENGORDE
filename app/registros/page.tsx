@@ -65,7 +65,7 @@ export default async function Registros({ searchParams }: { searchParams: Promis
     const campos: Record<string, string | number | null> = {};
     for (const [clave, valor] of Object.entries(datos)) if (valor === null || ["string", "number"].includes(typeof valor)) campos[clave] = valor as string | number | null;
     const num = (key: string) => Number(campos[key] ?? 0);
-    if (registro.tipo === "Baja") campos.aves = num("num_ave");
+    if (registro.tipo === "Baja") campos.aves = 1; // cada registro es un ave
     if (registro.tipo === "Peso") { campos.aves = num("aves_muestra"); campos.lb = num("peso_total_lb"); }
     if (registro.tipo === "Preventa") campos.lb = num("peso_vivo_lb");
     if (registro.tipo === "Venta") { campos.aves = num("aves_vendidas"); campos.lb = num("peso_pesado_lb"); if (admin) campos.usd = num("ingreso_usd"); }

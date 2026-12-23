@@ -26,9 +26,10 @@ export function prepararConsumoSemanal(
   }));
 }
 
-export function prepararBajasSemanales(filas: { fecha: string; num_ave: number | null }[], hoy: string) {
+// Cada fila es un ave: num_ave es su número de orden (1, 2, 3…), nunca una cantidad.
+export function prepararBajasSemanales(filas: { fecha: string }[], hoy: string) {
   const porFecha = new Map<string, number>();
-  for (const fila of filas) porFecha.set(fila.fecha, (porFecha.get(fila.fecha) ?? 0) + Number(fila.num_ave ?? 1));
+  for (const fila of filas) porFecha.set(fila.fecha, (porFecha.get(fila.fecha) ?? 0) + 1);
   return ultimosSieteDias(hoy).map((fecha) => ({ fecha, bajas: porFecha.get(fecha) ?? 0 }));
 }
 

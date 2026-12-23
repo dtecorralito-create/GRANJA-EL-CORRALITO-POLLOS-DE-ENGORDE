@@ -16,9 +16,9 @@ describe("utilidades de ficha de lote", () => {
     expect(resultado[0].alimento).toBe(0);
   });
 
-  it("suma las aves reportadas por fecha", () => {
-    const resultado = prepararBajasSemanales([{ fecha: "2026-11-26", num_ave: 2 }, { fecha: "2026-11-26", num_ave: 3 }], "2026-11-26");
-    expect(resultado[6]).toEqual({ fecha: "2026-11-26", bajas: 5 });
+  it("cuenta un ave por registro, no el número de orden", () => {
+    const resultado = prepararBajasSemanales([{ fecha: "2026-11-26" }, { fecha: "2026-11-26" }], "2026-11-26");
+    expect(resultado[6]).toEqual({ fecha: "2026-11-26", bajas: 2 });
   });
 
   it("evita porcentajes inválidos si el lote no tiene aves iniciales", () => {

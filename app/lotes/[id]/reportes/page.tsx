@@ -15,7 +15,7 @@ export default async function PaginaReportes({ params }: { params: Promise<{ id:
   const [{ data: lote }, , { data: bajas }, { data: pesos }, { data: diario }, { data: entregas }] = await Promise.all([
     supabase.from("v_lotes").select("id_lote,galpon,fecha_ingreso,fecha_cierre,estado,aves_iniciales,genetica").eq("id_lote", id).maybeSingle(),
     supabase.from("v_lotes_resumen").select("bajas,vendidas,aves_vivas").eq("id_lote", id).maybeSingle(),
-    supabase.from("bajas").select("fecha,motivo,peso_lb,num_ave").eq("id_lote", id).order("fecha"),
+    supabase.from("bajas").select("fecha,motivo,peso_lb").eq("id_lote", id).order("fecha"),
     supabase.from("control_peso").select("fecha,edad_dias,aves_muestra,peso_prom_lb,peso_ref_lb,desviacion_pct").eq("id_lote", id).order("fecha"),
     supabase.from("registro_diario").select("fecha,consumo_alimento_lb,agua,temp_min_c,temp_max_c,obs").eq("id_lote", id).order("fecha"),
     supabase.from("v_entregas_alimento").select("fecha,tipo_alimento,cantidad_lb,costo_lb").eq("id_lote", id).order("fecha"),
@@ -48,7 +48,7 @@ export default async function PaginaReportes({ params }: { params: Promise<{ id:
     add("Gastos", "Gastos registrados del lote", (gastos ?? []).map((r) => ({ Fecha: fecha(r.fecha), Categoría: r.categoria, Descripción: r.descripcion, Proveedor: r.proveedor, Total: numero(r.monto).toFixed(2) })), true);
     add("Ingresos extra", "Ingresos adicionales y estado de pago", (ingresos ?? []).map((r) => ({ Fecha: fecha(r.fecha), Tipo: r.tipo, Descripción: r.descripcion, Cliente: r.cliente, Total: numero(r.total).toFixed(2), Pagado: r.pagado ? "Sí" : "No" })), true);
   }
-  add("Mortalidad", "Bajas registradas por fecha y motivo", (bajas ?? []).map((r) => ({ Fecha: fecha(r.fecha), Motivo: r.motivo, Aves: r.num_ave ?? 1, "Peso lb": r.peso_lb })));
+  add("Mortalidad", "Bajas registradas por fecha y motivo", (bajas ?? []).map((r) => ({ Fecha: fecha(r.fecha), Motivo: r.motivo, Aves: 1, "Peso lb": r.peso_lb })));
   add("Peso y conversión", "Controles de peso y consumo registrado en la semana", (pesos ?? []).map((r) => {
     const fechaControl = new Date(`${r.fecha}T12:00:00Z`);
     const inicio = new Date(fechaControl);

@@ -10,10 +10,9 @@ export default async function CierrePage({ params }: Props) {
   const { supabase } = await exigirUsuario("admin");
   const { data: lote } = await supabase.from("v_lotes").select("id_lote,fecha_ingreso,fecha_cierre,estado,aves_iniciales,costo_pollito_total").eq("id_lote", id).maybeSingle();
   if (!lote) notFound();
-  const [{ data: conteo }, { data: ventas }, { data: pagos }, { data: controles }, { data: diarios }, { data: entregas }, { data: gastos }, { data: sanidad }, { data: foto }] = await Promise.all([
+  const [{ data: conteo }, { data: ventas }, { data: controles }, { data: diarios }, { data: entregas }, { data: gastos }, { data: sanidad }, { data: foto }] = await Promise.all([
     supabase.from("v_lotes_resumen").select("aves_vivas,bajas,vendidas").eq("id_lote", id).maybeSingle(),
-    supabase.from("v_ventas_admin").select("estado_venta,aves_vendidas,peso_pesado_lb,ingreso_usd").eq("id_lote", id),
-    supabase.from("pagos_venta").select("id_venta,monto").in("id_venta", (await supabase.from("v_ventas_admin").select("id_venta").eq("id_lote", id)).data?.map((v) => v.id_venta) ?? []),
+    supabase.from("v_ventas_admin").select("estado_venta,aves_vendidas,peso_pesado_lb,ingreso_usd,saldo_usd").eq("id_lote", id),
     supabase.from("control_peso").select("peso_prom_lb,fecha").eq("id_lote", id).order("fecha", { ascending: false }).limit(1),
     supabase.from("registro_diario").select("consumo_alimento_lb").eq("id_lote", id),
     supabase.from("v_entregas_alimento").select("cantidad_lb,costo_lb").eq("id_lote", id),
@@ -23,8 +22,8 @@ export default async function CierrePage({ params }: Props) {
   ]);
   const resueltas = (ventas ?? []).filter((v) => v.estado_venta === "Autorizada");
   const pendientes = (ventas ?? []).filter((v) => v.estado_venta === "Progreso").length;
-  const cobrado = (pagos ?? []).reduce((s, p) => s + Number(p.monto), 0);
-  const cobrosPendientes = Math.max(0, resueltas.reduce((s, v) => s + Number(v.ingreso_usd ?? 0), 0) - cobrado);
+  // Saldo venta por venta: un cobro de una venta anulada no puede tapar una deuda.
+  const cobrosPendientes = resueltas.reduce((s, v) => s + Number(v.saldo_usd ?? 0), 0);
   const peso = Number(controles?.[0]?.peso_prom_lb ?? 0);
   const entradas = {
     avesIniciales: lote.aves_iniciales,

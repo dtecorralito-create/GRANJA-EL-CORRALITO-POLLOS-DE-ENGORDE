@@ -28,7 +28,7 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
       ? supabase.from("v_lotes").select("id_lote,fecha_ingreso,fecha_cierre,estado,aves_iniciales,dias_objetivo,genetica,galpon,area_m2,peso_inicial_lb,costo_pollito_total").eq("id_lote", id).maybeSingle()
       : supabase.from("v_lotes").select("id_lote,fecha_ingreso,fecha_cierre,estado,aves_iniciales,dias_objetivo,genetica,galpon,area_m2,peso_inicial_lb").eq("id_lote", id).maybeSingle(),
     supabase.from("v_lotes_resumen").select("bajas,vendidas,aves_vivas").eq("id_lote", id).maybeSingle(),
-    supabase.from("bajas").select("fecha,num_ave").eq("id_lote", id),
+    supabase.from("bajas").select("fecha").eq("id_lote", id),
     supabase.from("control_peso").select("edad_dias,peso_prom_lb").eq("id_lote", id).order("edad_dias"),
     supabase.from("tabla_referencia").select("genetica,edad_dias,peso_lb,consumo_dia_lb").order("edad_dias"),
     supabase.from("registro_diario").select("fecha,consumo_alimento_lb").eq("id_lote", id).gte("fecha", hoyISOdesdeSieteDias(hoy)),
@@ -43,12 +43,12 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
     admin ? supabase.from("v_sanidad_admin").select("monto_usd").eq("id_lote", id) : Promise.resolve({ data: [] }),
   ]);
 
-  const conteoBajas = Number(resumen?.bajas ?? (bajas ?? []).reduce((suma, baja) => suma + Number(baja.num_ave ?? 1), 0));
+  const conteoBajas = Number(resumen?.bajas ?? (bajas ?? []).length);
   const avesVivas = Number(resumen?.aves_vivas ?? Math.max(0, Number(lote.aves_iniciales) - conteoBajas - Number(resumen?.vendidas ?? 0)));
   const porcentajeVivas = porcentaje(avesVivas, Number(lote.aves_iniciales));
   const mortalidadPct = porcentaje(conteoBajas, Number(lote.aves_iniciales));
   const hoy24h = new Date(`${hoy}T12:00:00Z`).getTime() - 86400000;
-  const bajas24 = (bajas ?? []).filter((baja) => new Date(`${baja.fecha}T12:00:00Z`).getTime() >= hoy24h).reduce((suma, baja) => suma + Number(baja.num_ave ?? 1), 0);
+  const bajas24 = (bajas ?? []).filter((baja) => new Date(`${baja.fecha}T12:00:00Z`).getTime() >= hoy24h).length;
   const fechaFin = lote.estado === "Cerrado" && lote.fecha_cierre ? lote.fecha_cierre : hoy;
   const diasObjetivo = Number(lote.dias_objetivo ?? PARAMETROS_ETAPA.diasObjetivoDefault);
   const etapa = datosEtapa(lote.fecha_ingreso, fechaFin, diasObjetivo, parametrosEtapaDesdeFilas(parametros ?? []));
@@ -76,7 +76,7 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
     costoSanidad: admin ? (sanidadScore ?? []).reduce((s, x) => s + Number(x.monto_usd ?? 0), 0) : 0,
     gastos: admin ? (gastosScore ?? []).map((x) => ({ categoria: x.categoria ?? "Otros", monto: Number(x.monto) })) : [],
     avesPorPesajeLb: (individualesScore ?? []).map((x) => Number(x.peso_vivo_lb)), dias: Math.max(1, etapa.dia), edad: etapa.dia,
-    areaM2: Number(lote.area_m2 ?? 0), bajasSerie: (bajas ?? []).map((x) => ({ fecha: x.fecha, aves: Number(x.num_ave ?? 1) })), parametros: Object.fromEntries((parametros ?? []).map((x) => [x.nombre, Number(x.valor)])),
+    areaM2: Number(lote.area_m2 ?? 0), bajasSerie: (bajas ?? []).map((x) => ({ fecha: x.fecha, aves: 1 })), parametros: Object.fromEntries((parametros ?? []).map((x) => [x.nombre, Number(x.valor)])),
   });
   if (!admin) datosScore.score.detalle = datosScore.score.detalle.filter((x) => !["RENT", "COSTO_LB", "MARGEN_LB", "PCT_ALI"].includes(x.clave));
   // Inversión y costo por libra (solo admin): hasta hoy y proyectado al día objetivo.
