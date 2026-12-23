@@ -77,17 +77,17 @@ export default async function Auditoria({ searchParams }: { searchParams: Promis
 
       {tab === "usuarios" && (
         <section className="overflow-x-auto rounded-2xl border border-gray-200 bg-card">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="tabla-movil w-full min-w-[720px] text-left text-sm">
             <thead className="bg-gray-50 text-gray-700"><tr><th className="p-3">Usuario</th><th className="p-3">Rol</th><th className="p-3">Estado</th><th className="p-3">Último ingreso</th><th className="p-3">Última pantalla vista</th><th className="p-3">Último cambio</th><th className="p-3 text-right">Cambios</th></tr></thead>
             <tbody>{listaUsuarios.map((u) => (
               <tr key={u.id} className="border-t border-gray-100">
-                <td className="p-3"><strong className="text-gray-900">{u.nombre}</strong><br /><span className="text-gray-600">{u.correo}</span></td>
-                <td className="p-3 text-gray-800">{u.es_super ? "Superadministrador" : u.rol === "admin" ? "Administrador" : "Operario"}</td>
-                <td className="p-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${u.eliminado ? "bg-gray-100 text-gray-700" : u.activo ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{u.eliminado ? "Eliminado" : u.activo ? "Activo" : "Inactivo"}</span></td>
-                <td className="p-3 tabular-nums text-gray-800">{fechaHora(u.ultimo_ingreso)}</td>
-                <td className="p-3 tabular-nums text-gray-800">{fechaHora(u.ultima_actividad)}</td>
-                <td className="p-3 tabular-nums text-gray-800">{fechaHora(u.ultimo_movimiento)}</td>
-                <td className="p-3 text-right tabular-nums"><Link href={`/auditoria?tab=movimientos&usuario=${u.id}`}>{Number(u.movimientos)}</Link></td>
+                <td className="fila-titulo p-3"><strong className="text-gray-900">{u.nombre}</strong><br /><span className="text-gray-600">{u.correo}</span></td>
+                <td className="p-3 text-gray-800" data-l="Rol">{u.es_super ? "Superadministrador" : u.rol === "admin" ? "Administrador" : "Operario"}</td>
+                <td className="p-3" data-l="Estado"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${u.eliminado ? "bg-gray-100 text-gray-700" : u.activo ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{u.eliminado ? "Eliminado" : u.activo ? "Activo" : "Inactivo"}</span></td>
+                <td className="p-3 tabular-nums text-gray-800" data-l="Último ingreso">{fechaHora(u.ultimo_ingreso)}</td>
+                <td className="p-3 tabular-nums text-gray-800" data-l="Última pantalla vista">{fechaHora(u.ultima_actividad)}</td>
+                <td className="p-3 tabular-nums text-gray-800" data-l="Último cambio">{fechaHora(u.ultimo_movimiento)}</td>
+                <td className="p-3 text-right tabular-nums" data-l="Cambios"><Link href={`/auditoria?tab=movimientos&usuario=${u.id}`}>{Number(u.movimientos)}</Link></td>
               </tr>
             ))}</tbody>
           </table>
@@ -142,10 +142,10 @@ export default async function Auditoria({ searchParams }: { searchParams: Promis
           </article>;
         })}</section>}
         <section className="overflow-x-auto rounded-2xl border border-gray-200 bg-card">
-          <table className="w-full min-w-[560px] text-left text-sm">
+          <table className="tabla-movil w-full min-w-[560px] text-left text-sm">
             <thead className="bg-gray-50 text-gray-700"><tr><th className="p-3">Fecha y hora</th><th className="p-3">Usuario</th><th className="p-3">Pantalla consultada</th></tr></thead>
             <tbody>{actividad.length ? actividad.map((a) => (
-              <tr key={a.id} className="border-t border-gray-100"><td className="p-3 tabular-nums text-gray-800">{fechaHora(a.fecha)}</td><td className="p-3 text-gray-900">{nombrePorId.get(a.usuario) ?? a.usuario}</td><td className="p-3 text-gray-900">{nombrePantalla(a.ruta)}</td></tr>
+              <tr key={a.id} className="border-t border-gray-100"><td className="p-3 tabular-nums text-gray-800" data-l="Fecha y hora">{fechaHora(a.fecha)}</td><td className="p-3 text-gray-900" data-l="Usuario">{nombrePorId.get(a.usuario) ?? a.usuario}</td><td className="p-3 text-gray-900" data-l="Pantalla">{nombrePantalla(a.ruta)}</td></tr>
             )) : <tr><td colSpan={3} className="p-4 text-gray-700">Sin actividad para estos filtros.</td></tr>}</tbody>
           </table>
         </section>

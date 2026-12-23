@@ -66,7 +66,7 @@ export function SimuladorPrecio({ lotes, loteInicial, precioInicial, rendimiento
         <h2 className="font-semibold text-gray-900">Precios de referencia por libra</h2>
         <p className="text-sm text-gray-700">Con el costo de hoy y la merma. Tu precio: <strong>{precio ? `${usd(Number(precio))}/lb` : "—"}</strong></p>
         <div className="mt-2 max-w-full overflow-x-auto">
-          <table className="w-full min-w-max text-sm tabular-nums">
+          <table className="w-full text-sm sm:min-w-max tabular-nums">
             <thead><tr className="text-left text-gray-700"><th className="border-b p-2">Ganancia</th><th className="border-b p-2 text-right">Precio por lb</th><th className="border-b p-2 text-right">Ganarías {pollos ? `(${pollos} pollos)` : ""}</th><th className="border-b p-2">Tu precio</th></tr></thead>
             <tbody>
               <tr className="text-red-800"><td className="border-b p-2">0 % (no pierdes)</td><td className="border-b p-2 text-right font-semibold">{usd(r.precioEquilibrio)}</td><td className="border-b p-2 text-right">$0.00</td><td className="border-b p-2">{Number(precio) >= r.precioEquilibrio && Number(precio) > 0 ? "✓ lo cubre" : "✗ debajo"}</td></tr>

@@ -13,3 +13,11 @@ export function normalizarRegistros(filas: Record<string, unknown>[]): FilaRegis
     ...(typeof fila.monto_usd === "number" || fila.monto_usd === null ? { monto_usd: fila.monto_usd as number | null } : {}),
   }));
 }
+
+const simple = (texto: unknown) => String(texto ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// Busca sin importar mayúsculas ni tildes. Con varias palabras, deben aparecer todas.
+export function coincideBusqueda(busqueda: string, valores: unknown[]): boolean {
+  const texto = valores.map(simple).join(" ");
+  return simple(busqueda).split(/\s+/).every((palabra) => texto.includes(palabra));
+}

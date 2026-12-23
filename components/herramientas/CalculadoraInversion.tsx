@@ -101,16 +101,16 @@ export function CalculadoraInversion({ lotes, curvas, bultoLb, precioLbVenta, bo
     <div className="tarjeta space-y-3 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">2. Alimento por etapa {lote ? "(lo que falta)" : ""}</h2>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={usarBodega} onChange={(e) => setUsarBodega(e.target.checked)} />Descontar lo que hay en bodega</label></div>
-      {compras.length === 0 ? <p className="text-sm text-gray-600">No falta alimento hasta el día de sacrificio.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm">
+      {compras.length === 0 ? <p className="text-sm text-gray-600">No falta alimento hasta el día de sacrificio.</p> : <div className="overflow-x-auto"><table className="tabla-movil w-full min-w-[720px] text-left text-sm">
         <thead className="border-b text-gray-600"><tr><th className="py-2">Etapa</th><th>Alimento a comprar</th><th>Precio por lb</th><th>Necesario</th><th>De bodega</th><th>Comprar</th><th>Costo</th></tr></thead>
         <tbody>{compras.map((c, i) => { const clave = filasCompra[i].clave; return <tr key={c.etapa} className="border-b border-gray-100 tabular-nums">
-          <td className="py-2 font-medium">{c.etapa}</td>
-          <td>{clave === "maiz" ? "Maíz quebrado" : <select className="min-h-10 rounded border px-2" value={tipos[clave] ?? clave} onChange={(e) => setTipos((a) => ({ ...a, [clave]: e.target.value }))}>{TIPOS_ALIMENTO.map((t) => <option key={t}>{t}</option>)}</select>}</td>
-          <td>{clave === "maiz" ? `$${nf(c.precioLb, 3)}` : <input className="min-h-10 w-24 rounded border px-2" type="number" min="0" step="0.001" inputMode="decimal" value={precios[clave] ?? (c.precioLb ? c.precioLb.toFixed(3) : "")} onChange={(e) => setPrecios((a) => ({ ...a, [clave]: e.target.value }))} />}</td>
-          <td>{nf(c.lb)} lb</td><td>{nf(c.stockUsadoLb)} lb</td>
-          <td><strong>{c.bultos} bultos</strong><br /><span className="text-xs text-gray-500">{nf(c.comprarLb)} lb · {usd(c.costoCompra)}</span></td>
-          <td>{usd(c.costoConsumo)}</td></tr>; })}</tbody>
-        <tfoot><tr className="font-semibold"><td className="py-2" colSpan={5}>Total alimento</td><td>{compras.reduce((s, c) => s + c.bultos, 0)} bultos · {usd(compras.reduce((s, c) => s + c.costoCompra, 0))}</td><td>{usd(r.alimentoFuturo)}</td></tr></tfoot>
+          <td className="fila-titulo py-2 font-medium">{c.etapa}</td>
+          <td data-l="Alimento">{clave === "maiz" ? "Maíz quebrado" : <select className="min-h-10 rounded border px-2" value={tipos[clave] ?? clave} onChange={(e) => setTipos((a) => ({ ...a, [clave]: e.target.value }))}>{TIPOS_ALIMENTO.map((t) => <option key={t}>{t}</option>)}</select>}</td>
+          <td data-l="Precio por lb">{clave === "maiz" ? `$${nf(c.precioLb, 3)}` : <input className="min-h-10 w-24 rounded border px-2" type="number" min="0" step="0.001" inputMode="decimal" value={precios[clave] ?? (c.precioLb ? c.precioLb.toFixed(3) : "")} onChange={(e) => setPrecios((a) => ({ ...a, [clave]: e.target.value }))} />}</td>
+          <td data-l="Necesario">{nf(c.lb)} lb</td><td data-l="De bodega">{nf(c.stockUsadoLb)} lb</td>
+          <td data-l="Comprar"><strong>{c.bultos} bultos</strong><br /><span className="text-xs text-gray-500">{nf(c.comprarLb)} lb · {usd(c.costoCompra)}</span></td>
+          <td data-l="Costo">{usd(c.costoConsumo)}</td></tr>; })}</tbody>
+        <tfoot><tr className="font-semibold"><td className="fila-titulo py-2" colSpan={5}>Total alimento</td><td data-l="Comprar">{compras.reduce((s, c) => s + c.bultos, 0)} bultos · {usd(compras.reduce((s, c) => s + c.costoCompra, 0))}</td><td data-l="Costo">{usd(r.alimentoFuturo)}</td></tr></tfoot>
       </table></div>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={etiqueta}>Maíz quebrado (lb, opcional)<input className={campo} type="number" min="0" inputMode="decimal" value={maizLb} onChange={(e) => setMaizLb(e.target.value)} placeholder="0" /></label>
@@ -157,16 +157,16 @@ export function CalculadoraInversion({ lotes, curvas, bultoLb, precioLbVenta, bo
     <div className="tarjeta space-y-3 p-4 sm:p-6">
       <h2 className="text-lg font-semibold">5. Venta y retorno de inversión</h2>
       <p className="text-sm text-gray-600">Precio mínimo para no perder: <strong>{usd(r.costoLbVivo)}</strong> por lb vivo · <strong>{usd(r.costoLbProcesado)}</strong> por lb procesado.</p>
-      <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm">
+      <div className="overflow-x-auto"><table className="tabla-movil w-full min-w-[760px] text-left text-sm">
         <thead className="border-b text-gray-600"><tr><th className="py-2">Aves</th><th>Cómo</th><th>Precio por lb</th><th>Libras</th><th>Ingreso</th><th>Costo</th><th>Ganancia</th><th>ROI</th><th></th></tr></thead>
         <tbody>{escenarios.map((e, i) => { const fila = Math.round(num(e.aves)) > 0 ? r.escenarios[i] : undefined; return <tr key={i} className="border-b border-gray-100 tabular-nums">
-          <td className="py-2"><input className="min-h-10 w-24 rounded border px-2" type="number" min="0" inputMode="numeric" value={e.aves} placeholder={String(r.avesSinVender || finales)} onChange={(ev) => cambiarEsc(i, "aves", ev.target.value)} /></td>
-          <td><select className="min-h-10 rounded border px-2" value={e.tipo} onChange={(ev) => cambiarEsc(i, "tipo", ev.target.value)}><option>Vivo</option><option>Procesado</option></select></td>
-          <td><input className="min-h-10 w-24 rounded border px-2" type="number" min="0" step="0.01" inputMode="decimal" value={e.precio} onChange={(ev) => cambiarEsc(i, "precio", ev.target.value)} /></td>
-          <td>{fila ? `${nf(fila.lb)} lb` : "—"}</td><td>{fila ? usd(fila.ingreso) : "—"}</td><td>{fila ? usd(fila.costo) : "—"}</td>
-          <td className={fila ? (fila.ganancia >= 0 ? "font-semibold text-emerald-700" : "font-semibold text-red-700") : ""}>{fila ? usd(fila.ganancia) : "—"}</td>
-          <td>{fila ? `${nf(fila.roiPct)} %` : "—"}</td>
-          <td><button type="button" className="min-h-10 rounded border px-3" onClick={() => setEscenarios((a) => a.length === 1 ? [{ aves: "", tipo: "Vivo", precio: precioLbVenta.toFixed(2) }] : a.filter((_, j) => j !== i))} aria-label="Quitar">✕</button></td></tr>; })}</tbody>
+          <td className="py-2" data-l="Aves"><input className="min-h-10 w-24 rounded border px-2" type="number" min="0" inputMode="numeric" value={e.aves} placeholder={String(r.avesSinVender || finales)} onChange={(ev) => cambiarEsc(i, "aves", ev.target.value)} /></td>
+          <td data-l="Cómo"><select className="min-h-10 rounded border px-2" value={e.tipo} onChange={(ev) => cambiarEsc(i, "tipo", ev.target.value)}><option>Vivo</option><option>Procesado</option></select></td>
+          <td data-l="Precio por lb"><input className="min-h-10 w-24 rounded border px-2" type="number" min="0" step="0.01" inputMode="decimal" value={e.precio} onChange={(ev) => cambiarEsc(i, "precio", ev.target.value)} /></td>
+          <td data-l="Libras">{fila ? `${nf(fila.lb)} lb` : "—"}</td><td data-l="Ingreso">{fila ? usd(fila.ingreso) : "—"}</td><td data-l="Costo">{fila ? usd(fila.costo) : "—"}</td>
+          <td data-l="Ganancia" className={fila ? (fila.ganancia >= 0 ? "font-semibold text-emerald-700" : "font-semibold text-red-700") : ""}>{fila ? usd(fila.ganancia) : "—"}</td>
+          <td data-l="ROI">{fila ? `${nf(fila.roiPct)} %` : "—"}</td>
+          <td data-l="Quitar escenario"><button type="button" className="min-h-10 rounded border px-3" onClick={() => setEscenarios((a) => a.length === 1 ? [{ aves: "", tipo: "Vivo", precio: precioLbVenta.toFixed(2) }] : a.filter((_, j) => j !== i))} aria-label="Quitar escenario">✕</button></td></tr>; })}</tbody>
       </table></div>
       <button type="button" className="min-h-11 rounded-lg border border-emerald-700 px-4 font-semibold text-emerald-800" onClick={() => setEscenarios((a) => [...a, { aves: "", tipo: "Procesado", precio: (r.referencias[1]?.procesado ?? 0).toFixed(2) }])}>+ Agregar escenario</button>
       {r.excedeAves && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-900">Los escenarios suman {nf(r.avesEnEscenarios, 0)} aves y solo esperas {nf(finales, 0)}.</p>}
