@@ -40,6 +40,10 @@ const GENERALES: Record<string, string> = {
   "/auditoria": "Auditoría",
   "/notificaciones": "Enviar aviso",
   "/lotes/nuevo": "Nuevo lote",
+  "/lotes": "Lotes",
+  "/apariencia": "Apariencia",
+  "/simulador": "Simulador de precio",
+  "/calculadora/inversion": "Calculadora de inversión",
 };
 
 const ETIQUETAS_FILTRO: Record<string, string> = { lote: "lote", tipo: "tipo", desde: "desde", hasta: "hasta", q: "búsqueda", filtro: "filtro", tab: "pestaña", ver: "vista" };

@@ -19,11 +19,12 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const { perfil, supabase } = await obtenerPerfil();
-  const [{ data: lote }, { data: apariencia }] = perfil
-    ? await Promise.all([supabase.from("v_lotes").select("id_lote,fecha_ingreso,dias_objetivo,estado").eq("estado", "Activo").order("fecha_ingreso", { ascending: true }).limit(1).maybeSingle(), supabase.from("apariencia").select("fondo,principal").maybeSingle()])
+  const [{ data: lotes }, { data: apariencia }] = perfil
+    ? await Promise.all([supabase.from("v_lotes").select("id_lote,galpon,fecha_ingreso,dias_objetivo").eq("estado", "Activo").order("fecha_ingreso", { ascending: true }), supabase.from("apariencia").select("fondo,principal").maybeSingle()])
     : [{ data: null }, { data: null }];
   const letra = tamanoLetraValido((await cookies()).get("letra")?.value);
-  const loteActivo = lote ? { id: lote.id_lote, dia: edadLote(lote.fecha_ingreso, hoyGranja()), diasObjetivo: lote.dias_objetivo ?? 45 } : null;
+  const hoy = hoyGranja();
+  const lotesActivos = (lotes ?? []).map((lote) => ({ id: lote.id_lote, galpon: lote.galpon ?? null, dia: edadLote(lote.fecha_ingreso, hoy), diasObjetivo: lote.dias_objetivo ?? 45 }));
   return (
     <html lang="es" style={{ fontSize: `${letra}%` }} suppressHydrationWarning>
       <head>
@@ -31,7 +32,7 @@ export default async function RootLayout({
         <style id="tema-granja" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: cssTema(leerApariencia(apariencia)) }} />
       </head>
       <body>
-        <MarcoTelefono>{perfil ? <AppShell admin={perfil.rol === "admin"} esSuper={Boolean(perfil.es_super)} nombre={perfil.nombre} rol={perfil.rol} loteActivo={loteActivo}>{children}</AppShell> : children}</MarcoTelefono>
+        <MarcoTelefono>{perfil ? <AppShell admin={perfil.rol === "admin"} esSuper={Boolean(perfil.es_super)} nombre={perfil.nombre} rol={perfil.rol} lotesActivos={lotesActivos}>{children}</AppShell> : children}</MarcoTelefono>
       </body>
     </html>
   );

@@ -60,6 +60,25 @@ export function accesosLote(base: string, admin: boolean): GrupoAccesos[] {
   return grupos;
 }
 
+// Botón Registrar: lo que se anota en el día a día, dentro del lote elegido.
+export function accesosRegistrar(base: string, admin: boolean): GrupoAccesos["items"] {
+  return [
+    { texto: "Alimento del día", href: `${base}/control/diario`, icono: "diario" },
+    { texto: "Bajas", href: `${base}/control/mortalidad`, icono: "bajas" },
+    { texto: "Peso semanal", href: `${base}/control/pesos`, icono: "peso" },
+    { texto: "Venta", href: `${base}/ventas`, icono: "ventas" },
+    { texto: "Pesaje preventa", href: `${base}/control/preventa`, icono: "preventa" },
+    { texto: "Tratamiento", href: `${base}/control/tratamientos`, icono: "tratamientos" },
+    { texto: "Bodega", href: `${base}/alimento`, icono: "bodega" },
+    ...(admin
+      ? [
+          { texto: "Gasto", href: `${base}/gastos`, icono: "gastos" as const },
+          { texto: "Ingreso extra", href: `${base}/ingresos`, icono: "ingresos" as const },
+        ]
+      : []),
+  ];
+}
+
 const TITULOS: [RegExp, string][] = [
   [/\/control\/diario/, "Registro diario"],
   [/\/control\/mortalidad/, "Bajas"],
