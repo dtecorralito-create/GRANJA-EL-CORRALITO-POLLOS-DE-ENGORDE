@@ -31,7 +31,7 @@ export function DescargarResumenCompleto({ secciones, lote, galpon, fechas }: { 
   }
   return (
     <div className="space-y-2">
-      <button type="button" onClick={descargar} className="min-h-12 w-full rounded-full bg-emerald-600 px-5 font-semibold text-white sm:w-auto">Descargar resumen completo (PDF)</button>
+      <button type="button" onClick={descargar} className="min-h-12 w-full rounded-full bg-primary px-5 font-semibold text-primary-foreground sm:w-auto">Descargar resumen completo (PDF)</button>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </div>
   );

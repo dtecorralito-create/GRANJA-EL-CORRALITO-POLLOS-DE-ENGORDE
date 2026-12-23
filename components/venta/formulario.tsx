@@ -67,7 +67,7 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
     setFilas(l.pesosLb.map((p) => ({ vivo: String(unidad === "g" ? Math.round(p * GRAMOS_POR_LIBRA) : p), cliente: "" })));
     setTextoLista("");
   };
-  const campoCelda = "min-h-12 w-full min-w-24 rounded-lg border border-gray-300 bg-white px-2 text-base tabular-nums";
+  const campoCelda = "min-h-12 w-full min-w-24 rounded-lg border border-gray-300 bg-card px-2 text-base tabular-nums";
 
   return <Tarjeta><h2>{ini ? "Corregir venta" : "Nueva venta"}</h2>{ini && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">La venta anterior quedó anulada. Revisa los datos, agrega lo que faltó (por ejemplo el envío) y guarda: se crea una venta nueva.</p>}<form action={action} className="rejilla-formulario venta-formulario">
     <input type="hidden" name="id_lote" value={loteId} /><IdOperacion valor={idOperacion} />
@@ -102,12 +102,12 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
           })}</tbody>
         </table>
       </div>
-      <button type="button" onClick={agregarFila} className="min-h-12 w-full rounded-full border-2 border-emerald-600 bg-white px-5 font-semibold text-emerald-800 sm:w-auto">+ Agregar ave</button>
+      <button type="button" onClick={agregarFila} className="min-h-12 w-full rounded-full border-2 border-emerald-600 bg-card px-5 font-semibold text-emerald-800 sm:w-auto">+ Agregar ave</button>
       {modoCliente === "total" && <CampoNumero etiqueta="Peso total que llegó al cliente" unidad={unidad} type="number" min="0.01" step="any" inputMode="decimal" value={totalCliente} onChange={(e) => setTotalCliente(e.target.value)} required />}
       <details><summary className="cursor-pointer text-sm font-semibold text-emerald-800">Pegar lista de pesos vivos</summary>
-        <div className="mt-2 space-y-2"><textarea value={textoLista} onChange={(e) => setTextoLista(e.target.value)} rows={4} placeholder={"1. 7.10\n2. 6.85\n…"} className="w-full rounded-xl border border-gray-300 bg-white p-3 font-mono text-base" /><button type="button" onClick={cargarLista} className="min-h-11 rounded-full bg-emerald-600 px-4 font-semibold text-white">Cargar en la tabla</button></div>
+        <div className="mt-2 space-y-2"><textarea value={textoLista} onChange={(e) => setTextoLista(e.target.value)} rows={4} placeholder={"1. 7.10\n2. 6.85\n…"} className="w-full rounded-xl border border-gray-300 bg-card p-3 font-mono text-base" /><button type="button" onClick={cargarLista} className="min-h-11 rounded-full bg-primary px-4 font-semibold text-primary-foreground">Cargar en la tabla</button></div>
       </details>
-      <p className="rounded-lg bg-white p-2 text-sm tabular-nums text-gray-900"><strong>{avesProc}</strong> aves · <strong>{totalVivo.toFixed(2)} lb</strong> vivas · <strong>{clienteProc.toFixed(2)} lb</strong> al cliente{totalVivo > 0 && clienteProc > 0 ? ` · merma ${(totalVivo - clienteProc).toFixed(2)} lb (${(((totalVivo - clienteProc) / totalVivo) * 100).toFixed(1)} %)` : ""}</p>
+      <p className="rounded-lg bg-card p-2 text-sm tabular-nums text-gray-900"><strong>{avesProc}</strong> aves · <strong>{totalVivo.toFixed(2)} lb</strong> vivas · <strong>{clienteProc.toFixed(2)} lb</strong> al cliente{totalVivo > 0 && clienteProc > 0 ? ` · merma ${(totalVivo - clienteProc).toFixed(2)} lb (${(((totalVivo - clienteProc) / totalVivo) * 100).toFixed(1)} %)` : ""}</p>
       {faltanPesos && <p role="alert" className="text-sm font-semibold text-red-700">Completa el peso vivo{modoCliente === "ave" ? " y el peso al cliente" : ""} de cada ave, o quita las filas vacías.</p>}
       {/* Lo que recibe el servidor */}
       <input type="hidden" name="aves" value={avesProc} />

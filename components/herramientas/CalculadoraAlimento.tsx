@@ -28,7 +28,7 @@ export function CalculadoraAlimento({ curva, lotes, bultoLb }: { curva: FilaCurv
     <header><h1 className="text-2xl font-semibold text-slate-900">Calculadora de alimento</h1><p className="mt-1 text-slate-600">Estima el alimento diario y lo necesario hasta el sacrificio usando la curva de referencia.</p></header>
     <div className="tarjeta space-y-4 p-4 sm:p-6">
       <label className="block text-sm font-medium text-slate-800">Calcular para
-        <select className="mt-1 min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base" value={loteId} onChange={(e) => setLoteId(e.target.value)}>
+        <select className="mt-1 min-h-12 w-full rounded-lg border border-slate-300 bg-card px-3 text-base" value={loteId} onChange={(e) => setLoteId(e.target.value)}>
           <option value="">Cálculo libre</option>{lotes.map((item) => <option key={item.id} value={item.id}>{item.id}</option>)}
         </select>
       </label>
@@ -39,8 +39,8 @@ export function CalculadoraAlimento({ curva, lotes, bultoLb }: { curva: FilaCurv
       </div>}
       {lote && <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{numero(aves, 0)} aves vivas · día {dia} de {lote.diasObjetivo} · genética {lote.genetica}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <article className="rounded-xl bg-slate-900 p-4 text-white"><p className="text-sm text-slate-300">Consumo de hoy</p><p className="mt-1 text-2xl font-semibold tabular-nums">{numero(plan.gramosPorAveHoy)} g/ave/día</p><p className="mt-1 text-sm tabular-nums">{numero(plan.totalDiarioLb)} lb · {numero(plan.totalDiarioG)} g</p></article>
-        <article className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-sm text-slate-600">Hasta sacrificio</p><p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{numero(plan.totalLb)} lb</p><p className="mt-1 text-sm text-slate-600 tabular-nums">{numero(plan.totalG)} g · {numero(plan.bultos)} bultos de {numero(bultoLb, 0)} lb</p></article>
+        <article className="rounded-xl bg-neutral-900 p-4 text-white"><p className="text-sm text-neutral-300">Consumo de hoy</p><p className="mt-1 text-2xl font-semibold tabular-nums">{numero(plan.gramosPorAveHoy)} g/ave/día</p><p className="mt-1 text-sm tabular-nums">{numero(plan.totalDiarioLb)} lb · {numero(plan.totalDiarioG)} g</p></article>
+        <article className="rounded-xl border border-slate-200 bg-card p-4"><p className="text-sm text-slate-600">Hasta sacrificio</p><p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{numero(plan.totalLb)} lb</p><p className="mt-1 text-sm text-slate-600 tabular-nums">{numero(plan.totalG)} g · {numero(plan.bultos)} bultos de {numero(bultoLb, 0)} lb</p></article>
       </div>
       {pesoFinal > 0 && <div className="grid gap-3 sm:grid-cols-2">
         <article className="rounded-xl border border-emerald-200 bg-emerald-50 p-4"><p className="text-sm text-emerald-900">Peso por ave al día {dia + Math.max(0, dias - 1)}</p><p className="mt-1 text-2xl font-semibold tabular-nums text-emerald-950">{numero(pesoFinal, 2)} lb</p><p className="mt-1 text-sm tabular-nums text-emerald-900">{numero(pesoFinal * 453.59237, 0)} g · hoy (día {dia}): {numero(pesoHoy, 2)} lb · {numero(pesoHoy * 453.59237, 0)} g</p></article>

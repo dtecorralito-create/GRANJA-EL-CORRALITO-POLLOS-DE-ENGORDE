@@ -75,7 +75,7 @@ export function ParametrosEditor({ iniciales }: { iniciales: ParametroOperativo[
     {GRUPOS.map((grupo) => {
       const grupoFilas = iniciales.filter((fila) => grupoDe(fila.nombre).titulo === grupo.titulo);
       if (!grupoFilas.length) return null;
-      return <Card key={grupo.titulo} className="border-white/70 bg-white/80 shadow-sm">
+      return <Card key={grupo.titulo} className="border-card/70 bg-card/80 shadow-sm">
         <CardHeader><CardTitle className="text-lg">{grupo.titulo}</CardTitle><CardDescription>{grupo.descripcion}</CardDescription></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           {grupoFilas.map((fila) => {
@@ -90,7 +90,7 @@ export function ParametrosEditor({ iniciales }: { iniciales: ParametroOperativo[
         </CardContent>
       </Card>;
     })}
-    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white p-3 sm:static sm:border-0 sm:bg-transparent sm:p-0">
+    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-card p-3 sm:static sm:border-0 sm:bg-transparent sm:p-0">
       <div className="mx-auto max-w-5xl sm:flex sm:justify-end"><Button type="button" className="h-12 w-full gap-2 text-base sm:w-auto" disabled={!cambios || errores.length > 0 || pendiente} onClick={() => setModal("guardar")}><Save className="size-4" />Guardar cambios</Button></div>
     </div>
     <Dialog open={modal === "guardar"} onOpenChange={(abierto) => !abierto && setModal(null)}><DialogContent><DialogHeader><DialogTitle>Guardar parámetros</DialogTitle><DialogDescription>Se guardarán los valores editados. ¿Confirmas los cambios?</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setModal(null)}>Revisar</Button><Button disabled={pendiente} onClick={confirmarGuardar}>Confirmar y guardar</Button></DialogFooter></DialogContent></Dialog>

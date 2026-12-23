@@ -51,19 +51,19 @@ export default async function Auditoria({ searchParams }: { searchParams: Promis
   }
 
   const pestana = (clave: string, texto: string) => (
-    <Link href={`/auditoria?tab=${clave}`} className={`rounded-full px-4 py-2 text-sm font-semibold no-underline ${tab === clave ? "bg-emerald-600 text-white" : "border border-gray-300 bg-white text-gray-800"}`}>{texto}</Link>
+    <Link href={`/auditoria?tab=${clave}`} className={`rounded-full px-4 py-2 text-sm font-semibold no-underline ${tab === clave ? "bg-primary text-primary-foreground" : "border border-gray-300 bg-card text-gray-800"}`}>{texto}</Link>
   );
   const filtroUsuario = (
     <label className="grid gap-1 text-sm font-medium text-gray-800">Usuario
-      <select name="usuario" defaultValue={q.usuario ?? ""} className="min-h-11 rounded-xl border border-gray-300 bg-white px-3">
+      <select name="usuario" defaultValue={q.usuario ?? ""} className="min-h-11 rounded-xl border border-gray-300 bg-card px-3">
         <option value="">Todos</option>
         {listaUsuarios.map((u) => <option key={u.id} value={u.id}>{u.nombre}{u.eliminado ? " (eliminado)" : ""}</option>)}
       </select>
     </label>
   );
   const filtroFechas = <>
-    <label className="grid gap-1 text-sm font-medium text-gray-800">Desde<input type="date" name="desde" defaultValue={q.desde ?? ""} className="min-h-11 rounded-xl border border-gray-300 bg-white px-3" /></label>
-    <label className="grid gap-1 text-sm font-medium text-gray-800">Hasta<input type="date" name="hasta" defaultValue={q.hasta ?? ""} className="min-h-11 rounded-xl border border-gray-300 bg-white px-3" /></label>
+    <label className="grid gap-1 text-sm font-medium text-gray-800">Desde<input type="date" name="desde" defaultValue={q.desde ?? ""} className="min-h-11 rounded-xl border border-gray-300 bg-card px-3" /></label>
+    <label className="grid gap-1 text-sm font-medium text-gray-800">Hasta<input type="date" name="hasta" defaultValue={q.hasta ?? ""} className="min-h-11 rounded-xl border border-gray-300 bg-card px-3" /></label>
   </>;
 
   return (
@@ -76,7 +76,7 @@ export default async function Auditoria({ searchParams }: { searchParams: Promis
       <nav className="flex flex-wrap gap-2">{pestana("usuarios", "Usuarios")}{pestana("movimientos", "Movimientos")}{pestana("actividad", "Actividad")}</nav>
 
       {tab === "usuarios" && (
-        <section className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
+        <section className="overflow-x-auto rounded-2xl border border-gray-200 bg-card">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="bg-gray-50 text-gray-700"><tr><th className="p-3">Usuario</th><th className="p-3">Rol</th><th className="p-3">Estado</th><th className="p-3">Último ingreso</th><th className="p-3">Última pantalla vista</th><th className="p-3">Último cambio</th><th className="p-3 text-right">Cambios</th></tr></thead>
             <tbody>{listaUsuarios.map((u) => (
@@ -95,21 +95,21 @@ export default async function Auditoria({ searchParams }: { searchParams: Promis
       )}
 
       {tab === "movimientos" && <>
-        <form className="grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-3 lg:grid-cols-6">
+        <form className="grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 bg-card p-4 sm:grid-cols-3 lg:grid-cols-6">
           <input type="hidden" name="tab" value="movimientos" />
           {filtroUsuario}
           <label className="grid gap-1 text-sm font-medium text-gray-800">Módulo
-            <select name="tabla" defaultValue={q.tabla ?? ""} className="min-h-11 rounded-xl border border-gray-300 bg-white px-3"><option value="">Todos</option>{TABLAS_AUDITADAS.map((t) => <option key={t} value={t}>{nombreTabla(t)}</option>)}</select>
+            <select name="tabla" defaultValue={q.tabla ?? ""} className="min-h-11 rounded-xl border border-gray-300 bg-card px-3"><option value="">Todos</option>{TABLAS_AUDITADAS.map((t) => <option key={t} value={t}>{nombreTabla(t)}</option>)}</select>
           </label>
           <label className="grid gap-1 text-sm font-medium text-gray-800">Acción
-            <select name="accion" defaultValue={q.accion ?? ""} className="min-h-11 rounded-xl border border-gray-300 bg-white px-3"><option value="">Todas</option><option>Creó</option><option>Modificó</option><option>Borró</option></select>
+            <select name="accion" defaultValue={q.accion ?? ""} className="min-h-11 rounded-xl border border-gray-300 bg-card px-3"><option value="">Todas</option><option>Creó</option><option>Modificó</option><option>Borró</option></select>
           </label>
           {filtroFechas}
-          <button type="submit" className="min-h-11 self-end rounded-full bg-emerald-600 px-5 font-semibold text-white">Filtrar</button>
+          <button type="submit" className="min-h-11 self-end rounded-full bg-primary px-5 font-semibold text-primary-foreground">Filtrar</button>
         </form>
         <div className="flex items-center justify-between gap-3"><p className="text-sm text-gray-700">{movimientos.length} movimientos (máximo 300 por consulta)</p><ExportarAuditoria filas={movimientos} /></div>
         <section className="space-y-2">{movimientos.length ? movimientos.map((m) => (
-          <details key={m.id} className="rounded-2xl border border-gray-200 bg-white p-3">
+          <details key={m.id} className="rounded-2xl border border-gray-200 bg-card p-3">
             <summary className="cursor-pointer list-none">
               <span className={`mr-2 rounded-full px-2.5 py-1 text-xs font-semibold ${m.accion === "Borró" ? "bg-red-50 text-red-800" : m.accion === "Creó" ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{m.accion}</span>
               <strong className="text-gray-900">{nombreTabla(m.tabla)}</strong> <span className="text-gray-700">· {m.id_registro ?? "—"}</span>
@@ -119,29 +119,29 @@ export default async function Auditoria({ searchParams }: { searchParams: Promis
               <tbody>{cambiosDeFila(m).map((c) => <tr key={c.campo} className="border-t border-gray-100 align-top"><td className="py-1 pr-2 font-medium text-gray-900">{c.campo}</td><td className="break-all py-1 pr-2 text-gray-700">{c.antes}</td><td className="break-all py-1 text-gray-900">{c.despues}</td></tr>)}</tbody>
             </table>
           </details>
-        )) : <p className="rounded-2xl border border-gray-200 bg-white p-4 text-gray-700">Sin movimientos para estos filtros.</p>}</section>
+        )) : <p className="rounded-2xl border border-gray-200 bg-card p-4 text-gray-700">Sin movimientos para estos filtros.</p>}</section>
       </>}
 
       {tab === "actividad" && <>
-        <form className="grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-3 lg:grid-cols-6">
+        <form className="grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 bg-card p-4 sm:grid-cols-3 lg:grid-cols-6">
           <input type="hidden" name="tab" value="actividad" />
           <label className="grid gap-1 text-sm font-medium text-gray-800">Rol
-            <select name="rol" defaultValue={q.rol ?? ""} className="min-h-11 rounded-xl border border-gray-300 bg-white px-3"><option value="">Todos</option><option value="admin">Administradores</option><option value="operario">Operarios</option></select>
+            <select name="rol" defaultValue={q.rol ?? ""} className="min-h-11 rounded-xl border border-gray-300 bg-card px-3"><option value="">Todos</option><option value="admin">Administradores</option><option value="operario">Operarios</option></select>
           </label>
           {filtroUsuario}{filtroFechas}
-          <button type="submit" className="min-h-11 self-end rounded-full bg-emerald-600 px-5 font-semibold text-white">Filtrar</button>
+          <button type="submit" className="min-h-11 self-end rounded-full bg-primary px-5 font-semibold text-primary-foreground">Filtrar</button>
         </form>
         {actividad.length > 0 && <section className="grid gap-3 sm:grid-cols-2">{[...new Set(actividad.map((a) => a.usuario))].map((uid) => {
           const suyas = actividad.filter((a) => a.usuario === uid);
           const pantallas = [...new Set(suyas.map((a) => nombrePantalla(a.ruta)))];
-          return <article key={uid} className="rounded-2xl border border-gray-200 bg-white p-4">
+          return <article key={uid} className="rounded-2xl border border-gray-200 bg-card p-4">
             <p className="font-semibold text-gray-900">{nombrePorId.get(uid) ?? "Usuario"}</p>
             <p className="text-sm text-gray-700 tabular-nums">{suyas.length} vista(s) · {pantallas.length} pantalla(s) distinta(s) · última: {fechaHora(suyas[0].fecha)}</p>
             <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-gray-800">{pantallas.slice(0, 12).map((p) => <li key={p}>{p}</li>)}</ul>
             {pantallas.length > 12 && <p className="mt-1 text-xs text-gray-600">y {pantallas.length - 12} más…</p>}
           </article>;
         })}</section>}
-        <section className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
+        <section className="overflow-x-auto rounded-2xl border border-gray-200 bg-card">
           <table className="w-full min-w-[560px] text-left text-sm">
             <thead className="bg-gray-50 text-gray-700"><tr><th className="p-3">Fecha y hora</th><th className="p-3">Usuario</th><th className="p-3">Pantalla consultada</th></tr></thead>
             <tbody>{actividad.length ? actividad.map((a) => (

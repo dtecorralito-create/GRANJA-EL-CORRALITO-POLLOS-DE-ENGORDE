@@ -37,7 +37,7 @@ const NOMBRES_TABLA: Record<string, string> = {
   pesaje_individual: "Pesaje preventa", ventas: "Ventas", pagos_venta: "Cobros", compras_alimento: "Compras de alimento",
   entregas_alimento: "Entregas de alimento", gastos_lote: "Gastos", gastos_compartidos: "Gastos compartidos",
   sanidad: "Sanidad", ingresos_lote: "Ingresos", capital_movimientos: "Capital", cierres_lote: "Cierres",
-  parametros: "Parámetros", tabla_referencia: "Curva de referencia", perfiles: "Usuarios",
+  parametros: "Parámetros", tabla_referencia: "Curva de referencia", perfiles: "Usuarios", apariencia: "Apariencia",
 };
 
 export function nombreTabla(tabla: string): string {

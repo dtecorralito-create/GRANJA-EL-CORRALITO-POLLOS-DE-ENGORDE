@@ -12,10 +12,11 @@ describe("tema V2 del Corralito", () => {
   });
 
   it("marca el enlace activo con fondo verde claro y texto esmeralda", () => {
-    expect(estilos).toMatch(/\.app-nav-link:hover,\.app-nav-link\.activa\{color:#047857;background:#ecfdf5\}/);
+    expect(estilos).toMatch(/\.app-nav-link:hover,\.app-nav-link\.activa\{color:var\(--color-emerald-700\);background:var\(--color-emerald-50\)\}/);
   });
 
   it("define el lateral blanco de 240 píxeles en escritorio", () => {
-    expect(estilos).toMatch(/\.app-sidebar\{[^}]*width:240px[^}]*background:#fff/);
+    expect(estilos).toMatch(/\.app-sidebar\{[^}]*width:240px[^}]*background:var\(--card\)/);
+    expect(estilos).toContain("--card:#fff");
   });
 });

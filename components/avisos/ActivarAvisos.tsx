@@ -91,8 +91,8 @@ export function ActivarAvisos() {
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">{estado === "activo" ? <Bell size={20} /> : <BellOff size={20} />}</span>
         <div><h2 className="text-base font-semibold text-gray-900">Avisos en este teléfono</h2><p className="text-sm text-gray-700">{textos[estado]}</p></div>
       </div>
-      {estado === "inactivo" && <button type="button" onClick={activar} className="min-h-12 w-full rounded-full bg-emerald-600 font-semibold text-white">Activar avisos</button>}
-      {estado === "activo" && <button type="button" onClick={desactivar} className="min-h-12 w-full rounded-full border border-gray-300 bg-white font-semibold text-gray-900">Desactivar avisos</button>}
+      {estado === "inactivo" && <button type="button" onClick={activar} className="min-h-12 w-full rounded-full bg-primary font-semibold text-primary-foreground">Activar avisos</button>}
+      {estado === "activo" && <button type="button" onClick={desactivar} className="min-h-12 w-full rounded-full border border-gray-300 bg-card font-semibold text-gray-900">Desactivar avisos</button>}
       {mensaje && <p className="text-sm text-gray-800" role="status">{mensaje}</p>}
     </section>
   );

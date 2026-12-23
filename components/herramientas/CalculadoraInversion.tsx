@@ -18,7 +18,7 @@ const OTROS = ["Transporte", "Sanidad / Vacunas", "Cama / Viruta", "Gas / Calefa
 const num = (v: string) => { const x = Number(String(v).replace(",", ".")); return Number.isFinite(x) ? x : 0; };
 const usd = (x: number) => new Intl.NumberFormat("es-SV", { style: "currency", currency: "USD" }).format(x);
 const nf = (x: number, d = 1) => new Intl.NumberFormat("es-SV", { maximumFractionDigits: d }).format(x);
-const campo = "mt-1 min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base tabular-nums";
+const campo = "mt-1 min-h-11 w-full rounded-lg border border-gray-300 bg-card px-3 text-base tabular-nums";
 const etiqueta = "block text-sm font-medium text-gray-800";
 
 export function CalculadoraInversion({ lotes, curvas, bultoLb, precioLbVenta, bodega, mermaReal, precioPollito }: Props) {
@@ -74,7 +74,7 @@ export function CalculadoraInversion({ lotes, curvas, bultoLb, precioLbVenta, bo
     ingresosPrevios: lote?.ingresos ?? 0, escenarios: esc,
   });
   const cambiarEsc = (i: number, k: "aves" | "tipo" | "precio", v: string) => setEscenarios((a) => a.map((e, j) => (j === i ? { ...e, [k]: v } : e)));
-  const veredicto = r.avesEnEscenarios === 0 ? null : r.gananciaTotal > 0 && r.roiTotalPct >= 20 ? { t: "Sí conviene", c: "bg-emerald-50 text-emerald-900 border-emerald-200" } : r.gananciaTotal > 0 ? { t: "Conviene con cuidado: ganancia baja", c: "bg-amber-50 text-amber-900 border-amber-200" } : { t: "No conviene: con estos precios pierdes", c: "bg-red-50 text-red-900 border-red-200" };
+  const veredicto = r.avesEnEscenarios === 0 ? null : r.gananciaTotal > 0 && r.roiTotalPct >= 20 ? { t: "Sí conviene", c: "bg-green-50 text-green-900 border-green-200" } : r.gananciaTotal > 0 ? { t: "Conviene con cuidado: ganancia baja", c: "bg-amber-50 text-amber-900 border-amber-200" } : { t: "No conviene: con estos precios pierdes", c: "bg-red-50 text-red-900 border-red-200" };
 
   return <section className="space-y-5">
     {/* 1. Datos */}
@@ -131,9 +131,9 @@ export function CalculadoraInversion({ lotes, curvas, bultoLb, precioLbVenta, bo
 
     {/* Resumen de inversión */}
     <div className="grid gap-3 sm:grid-cols-3">
-      <article className="rounded-xl bg-gray-900 p-4 text-white"><p className="text-sm text-gray-300">{lote ? "Falta invertir" : "Inversión necesaria"}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{usd(r.porInvertir)}</p><p className="mt-1 text-sm text-gray-300">Efectivo para compras: {usd(r.efectivoCompra)}</p></article>
-      <article className="rounded-xl border bg-white p-4"><p className="text-sm text-gray-600">Inversión total del lote</p><p className="mt-1 text-2xl font-semibold tabular-nums">{usd(r.inversionTotal)}</p><p className="mt-1 text-sm text-gray-600">{usd(r.costoAve)} por ave</p></article>
-      <article className="rounded-xl border bg-white p-4"><p className="text-sm text-gray-600">Costo por libra</p><p className="mt-1 text-2xl font-semibold tabular-nums">{usd(r.costoLbVivo)} <span className="text-base font-normal">vivo</span></p><p className="mt-1 text-sm text-gray-600">{usd(r.costoLbProcesado)} procesado</p></article>
+      <article className="rounded-xl bg-neutral-900 p-4 text-white"><p className="text-sm text-neutral-300">{lote ? "Falta invertir" : "Inversión necesaria"}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{usd(r.porInvertir)}</p><p className="mt-1 text-sm text-neutral-300">Efectivo para compras: {usd(r.efectivoCompra)}</p></article>
+      <article className="rounded-xl border bg-card p-4"><p className="text-sm text-gray-600">Inversión total del lote</p><p className="mt-1 text-2xl font-semibold tabular-nums">{usd(r.inversionTotal)}</p><p className="mt-1 text-sm text-gray-600">{usd(r.costoAve)} por ave</p></article>
+      <article className="rounded-xl border bg-card p-4"><p className="text-sm text-gray-600">Costo por libra</p><p className="mt-1 text-2xl font-semibold tabular-nums">{usd(r.costoLbVivo)} <span className="text-base font-normal">vivo</span></p><p className="mt-1 text-sm text-gray-600">{usd(r.costoLbProcesado)} procesado</p></article>
     </div>
 
     {/* 4. Peso y merma */}

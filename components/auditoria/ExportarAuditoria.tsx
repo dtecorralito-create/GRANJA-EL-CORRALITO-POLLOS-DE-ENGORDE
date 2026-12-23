@@ -13,7 +13,7 @@ export function ExportarAuditoria({ filas }: { filas: FilaAuditoria[] }) {
     URL.revokeObjectURL(url);
   }
   return (
-    <button type="button" onClick={descargar} disabled={!filas.length} className="min-h-11 rounded-full border border-gray-300 bg-white px-5 font-semibold text-gray-900 disabled:opacity-50">
+    <button type="button" onClick={descargar} disabled={!filas.length} className="min-h-11 rounded-full border border-gray-300 bg-card px-5 font-semibold text-gray-900 disabled:opacity-50">
       Exportar Excel
     </button>
   );

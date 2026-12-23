@@ -17,7 +17,7 @@ export function FormularioAjuste({ idLote, fecha, stock, costos, lotesActivos, l
   const lb = (Number(cantidad) || 0) * (unidad === "bulto" ? lbPorBulto : 1);
   const quedan = saldo - lb;
   const valorPerdida = lb * (costos[tipo] ?? 0);
-  const campo = "min-h-12 w-full rounded-xl border border-gray-300 bg-white px-3 text-base";
+  const campo = "min-h-12 w-full rounded-xl border border-gray-300 bg-card px-3 text-base";
   return (
     <Acordeon titulo="Sacar alimento de bodega" detalle="Pérdida o daño, devolución al proveedor o venta">
       <form action={registrarAjuste} className="grid gap-3 sm:grid-cols-2">
@@ -53,7 +53,7 @@ export function FormularioAjuste({ idLote, fecha, stock, costos, lotesActivos, l
         <p aria-live="polite" className={`tabular-nums sm:col-span-2 ${quedan < 0 ? "font-semibold text-red-700" : "text-gray-800"}`}>
           {quedan < 0 ? `Solo hay ${saldo.toFixed(2)} lb de ${tipo} en bodega.` : `Saldrán ${lb.toFixed(2)} lb. Quedarán ${quedan.toFixed(2)} lb (${(quedan / lbPorBulto).toFixed(2)} bultos) de ${tipo}.`}
         </p>
-        <button type="submit" disabled={quedan < 0 || lb <= 0} className="min-h-12 rounded-full bg-emerald-600 font-semibold text-white disabled:opacity-50 sm:col-span-2">Sacar de bodega</button>
+        <button type="submit" disabled={quedan < 0 || lb <= 0} className="min-h-12 rounded-full bg-primary font-semibold text-primary-foreground disabled:opacity-50 sm:col-span-2">Sacar de bodega</button>
       </form>
     </Acordeon>
   );

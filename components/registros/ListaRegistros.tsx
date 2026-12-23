@@ -58,7 +58,7 @@ export function ListaRegistros({ filas, admin }: { filas: FilaLista[]; admin: bo
           )}
         </div>
       )}
-      <div className="hidden overflow-hidden rounded-xl border bg-white lg:block">
+      <div className="hidden overflow-hidden rounded-xl border bg-card lg:block">
         <table className="w-full text-left text-sm">
           <thead className="border-b bg-gray-50"><tr>{admin && <th className="w-10 px-4 py-3" />}{["Fecha", "Tipo", "Lote", "Resumen", ...(admin ? ["Monto"] : [])].map((t) => <th className="px-4 py-3 font-medium" key={t}>{t}</th>)}</tr></thead>
           <tbody>{filas.map((f) => (

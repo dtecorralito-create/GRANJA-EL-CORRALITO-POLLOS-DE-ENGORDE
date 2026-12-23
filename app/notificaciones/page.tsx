@@ -16,7 +16,7 @@ export default async function Notificaciones({ searchParams }: { searchParams: P
   ]);
   const telefonosPorUsuario = new Map<string, number>();
   for (const t of telefonos ?? []) telefonosPorUsuario.set(t.usuario, (telefonosPorUsuario.get(t.usuario) ?? 0) + 1);
-  const campo = "min-h-12 w-full rounded-xl border border-gray-300 bg-white px-3 text-base";
+  const campo = "min-h-12 w-full rounded-xl border border-gray-300 bg-card px-3 text-base";
 
   return (
     <main className="mx-auto max-w-3xl space-y-5 p-4 pb-24 sm:p-6">
@@ -30,7 +30,7 @@ export default async function Notificaciones({ searchParams }: { searchParams: P
 
       <form action={enviarAviso} className="tarjeta space-y-4 p-4">
         <label className="grid gap-1 font-medium text-gray-900">Título<input name="titulo" maxLength={80} required placeholder="Ej.: Vacunación mañana" className={campo} /></label>
-        <label className="grid gap-1 font-medium text-gray-900">Mensaje<textarea name="mensaje" maxLength={300} required rows={3} placeholder="Ej.: Lleguen a las 6 a. m. para vacunar el lote." className="w-full rounded-xl border border-gray-300 bg-white p-3 text-base" /></label>
+        <label className="grid gap-1 font-medium text-gray-900">Mensaje<textarea name="mensaje" maxLength={300} required rows={3} placeholder="Ej.: Lleguen a las 6 a. m. para vacunar el lote." className="w-full rounded-xl border border-gray-300 bg-card p-3 text-base" /></label>
         <label className="grid gap-1 font-medium text-gray-900">Para
           <select name="destino" defaultValue="todos" className={campo}>
             <option value="todos">Todos</option>
@@ -48,7 +48,7 @@ export default async function Notificaciones({ searchParams }: { searchParams: P
             {(lotes ?? []).map((l) => <option key={l.id_lote} value={`/lotes/${encodeURIComponent(l.id_lote)}`}>Lote {l.id_lote}</option>)}
           </select>
         </label>
-        <button type="submit" className="min-h-12 w-full rounded-full bg-emerald-600 font-semibold text-white">Enviar aviso</button>
+        <button type="submit" className="min-h-12 w-full rounded-full bg-primary font-semibold text-primary-foreground">Enviar aviso</button>
       </form>
 
       <ActivarAvisos />

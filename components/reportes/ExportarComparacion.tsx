@@ -17,5 +17,5 @@ export function ExportarComparacion({ filas, admin }: { filas: FilaComparacion[]
       setError("");
     } catch { setError("No se pudo generar el PDF. Intenta de nuevo."); }
   }
-  return <div className="flex flex-wrap gap-2"><button type="button" onClick={descargarPdf} disabled={!filas.length} className="min-h-12 rounded-lg border border-slate-300 bg-white px-4 font-semibold text-slate-800 disabled:opacity-50">Descargar comparación en PDF</button>{error ? <p role="alert" className="text-sm text-rose-700">{error}</p> : null}</div>;
+  return <div className="flex flex-wrap gap-2"><button type="button" onClick={descargarPdf} disabled={!filas.length} className="min-h-12 rounded-lg border border-slate-300 bg-card px-4 font-semibold text-slate-800 disabled:opacity-50">Descargar comparación en PDF</button>{error ? <p role="alert" className="text-sm text-rose-700">{error}</p> : null}</div>;
 }

@@ -23,7 +23,7 @@ export function NavLoteMovil({ id, genetica, estado, admin }: { id: string; gene
 
   if (!enFicha) {
     return (
-      <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3">
+      <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-gray-200 bg-card px-4 py-3">
         <Link href={base} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gray-200 text-gray-800" aria-label="Volver al lote">
           <ArrowLeft size={20} />
         </Link>
@@ -37,13 +37,13 @@ export function NavLoteMovil({ id, genetica, estado, admin }: { id: string; gene
 
   return (
     <div className="space-y-5 px-4 pt-4 lg:px-0">
-      <section className="rounded-2xl border border-gray-200 bg-white p-4">
+      <section className="rounded-2xl border border-gray-200 bg-card p-4">
         <h1 className="text-lg font-bold text-gray-900 break-all">{id}</h1>
         <p className="mt-1 flex items-center gap-2 text-sm text-gray-700">
           Raza: {genetica}
           <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">{estado}</span>
         </p>
-        <Link href={`${base}/control/diario`} className="mt-4 flex min-h-12 w-full items-center justify-center rounded-full bg-emerald-600 font-semibold text-white">
+        <Link href={`${base}/control/diario`} className="mt-4 flex min-h-12 w-full items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground">
           Registrar diario
         </Link>
       </section>
@@ -54,7 +54,7 @@ export function NavLoteMovil({ id, genetica, estado, admin }: { id: string; gene
             {grupo.items.map((item) => {
               const Icono = ICONOS[item.icono];
               return (
-                <Link key={item.href} href={item.href} className="flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white p-2 text-center">
+                <Link key={item.href} href={item.href} className="flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-card p-2 text-center">
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><Icono size={21} /></span>
                   <span className="text-[13px] font-medium leading-tight text-gray-900">{item.texto}</span>
                 </Link>

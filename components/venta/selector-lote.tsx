@@ -6,7 +6,7 @@ export type OpcionLoteVenta = { id: string; codigo: string; dia: number; avesViv
 
 export function SelectorLoteVenta({ lotes, seleccionado, destino }: { lotes: OpcionLoteVenta[]; seleccionado?: string; destino: "lote" | "global" }) {
   const router = useRouter();
-  return <label className="mb-4 block space-y-1"><span className="text-sm font-medium">Lote</span><select className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base" value={seleccionado ?? ""} onChange={(evento) => {
+  return <label className="mb-4 block space-y-1"><span className="text-sm font-medium">Lote</span><select className="min-h-12 w-full rounded-lg border border-slate-300 bg-card px-3 text-base" value={seleccionado ?? ""} onChange={(evento) => {
     const id = evento.target.value;
     if (!id) return;
     router.push(destino === "global" ? `/lotes/${encodeURIComponent(id)}/ventas?nueva=1` : `/lotes/${encodeURIComponent(id)}/ventas?nueva=1`);

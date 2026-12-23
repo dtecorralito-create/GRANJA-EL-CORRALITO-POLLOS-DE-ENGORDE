@@ -28,5 +28,5 @@ export function DescargasReporte({ reporte, lote, galpon, fechas, admin = true }
     enlace.click();
     URL.revokeObjectURL(url);
   }
-  return <div className="flex flex-col gap-2 sm:flex-row"><button onClick={descargarPdf} className="min-h-12 rounded-lg bg-teal-800 px-4 font-semibold text-white">Descargar PDF</button><button onClick={descargarCsv} className="min-h-12 rounded-lg border border-slate-300 bg-white px-4 font-semibold text-slate-800">Descargar Excel (CSV)</button>{error && <p role="alert" className="text-sm text-rose-700">{error}</p>}</div>;
+  return <div className="flex flex-col gap-2 sm:flex-row"><button onClick={descargarPdf} className="min-h-12 rounded-lg bg-primary px-4 font-semibold text-primary-foreground">Descargar PDF</button><button onClick={descargarCsv} className="min-h-12 rounded-lg border border-slate-300 bg-card px-4 font-semibold text-slate-800">Descargar Excel (CSV)</button>{error && <p role="alert" className="text-sm text-rose-700">{error}</p>}</div>;
 }

@@ -9,9 +9,9 @@ const usd = (v: number) => `$${v.toFixed(2)}`;
 const ESTILO = {
   pierde: "border-red-300 bg-red-50 text-red-900",
   poco: "border-amber-300 bg-amber-50 text-amber-900",
-  bueno: "border-emerald-300 bg-emerald-50 text-emerald-900",
-  "muy-bueno": "border-emerald-400 bg-emerald-50 text-emerald-900",
-  excelente: "border-emerald-500 bg-emerald-100 text-emerald-950",
+  bueno: "border-green-300 bg-green-50 text-green-900",
+  "muy-bueno": "border-green-400 bg-green-50 text-green-900",
+  excelente: "border-green-500 bg-green-100 text-green-950",
   "sin-datos": "border-gray-200 bg-gray-50 text-gray-800",
 } as const;
 
@@ -27,7 +27,7 @@ export function SimuladorPrecio({ lotes, loteInicial, precioInicial, rendimiento
   const rendUsado = tipo === "Vivo" ? 100 : Number(rend) || 100;
   const pesoUsado = peso === "" ? lote.pesoLb : Number(peso);
   const r = useMemo(() => simularPrecio({ precioLb: Number(precio) || 0, pollos: Number(pollos) || 0, pesoVivoLb: pesoUsado || 0, costoLbVivo: lote.costoLbVivo, rendimientoPct: rendUsado }), [precio, pollos, pesoUsado, lote.costoLbVivo, rendUsado]);
-  const campo = "min-h-12 w-full rounded-xl border border-gray-300 bg-white px-3 text-base tabular-nums";
+  const campo = "min-h-12 w-full rounded-xl border border-gray-300 bg-card px-3 text-base tabular-nums";
   const lbPie = lote.vivas * lote.pesoLb;
 
   return (
@@ -51,7 +51,7 @@ export function SimuladorPrecio({ lotes, loteInicial, precioInicial, rendimiento
       <section aria-live="polite" className={`rounded-2xl border-2 p-4 ${ESTILO[r.nivel]}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xl font-bold">{r.titulo}</p>
-          {r.conviene && <span className="rounded-full bg-white/80 px-3 py-1 text-sm font-bold">{r.conviene}</span>}
+          {r.conviene && <span className="rounded-full bg-card/80 px-3 py-1 text-sm font-bold">{r.conviene}</span>}
         </div>
         <ul className="mt-2 list-disc space-y-1 pl-5">{r.analisis.map((a) => <li key={a}>{a}</li>)}</ul>
         {r.nivel !== "sin-datos" && <div className="mt-3 grid grid-cols-2 gap-2 text-sm tabular-nums sm:grid-cols-4">
