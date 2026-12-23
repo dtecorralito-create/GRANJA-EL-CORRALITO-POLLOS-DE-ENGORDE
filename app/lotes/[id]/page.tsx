@@ -6,6 +6,11 @@ import { costoPollitoPorAve, hoyGranja, PARAMETROS_ETAPA } from "@/lib/lotes";
 import { datosEtapa, GRAMOS_POR_LIBRA, parametrosEtapaDesdeFilas, prepararBajasSemanales, prepararConsumoSemanal, porcentaje } from "@/lib/ficha-lote";
 import { GraficaConsumo, GraficaCrecimiento } from "@/components/ficha/GraficasFicha";
 import { calcularDkpis } from "@/lib/dkpi-calculos";
+import { cargarDatosLotes } from "@/lib/cargar-lotes";
+import { resumirLote } from "@/lib/resumen-lote";
+import { datosAlimentoPeso, GrupoDatos } from "@/components/TarjetaLote";
+import { BotonRegistrar } from "@/components/layout/BotonRegistrar";
+import type { Lote } from "@/lib/lotes";
 import { alimentoFaltantePorAve, calcularCostoLibra, costoPromedioAlimento, librasVivasVendidas } from "@/lib/costo-libra";
 import { TarjetaScore } from "@/components/kpis/PanelKpis";
 
@@ -35,12 +40,13 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
     supabase.from("parametros").select("nombre,valor"),
   ]);
   if (!lote) notFound();
-  const [{ data: entregasScore }, { data: ventasScore }, { data: individualesScore }, { data: gastosScore }, { data: sanidadScore }] = await Promise.all([
+  const [{ data: entregasScore }, { data: ventasScore }, { data: individualesScore }, { data: gastosScore }, { data: sanidadScore }, { datos: datosLote, fallo: falloLote }] = await Promise.all([
     supabase.from("v_entregas_alimento").select("cantidad_lb,costo_lb").eq("id_lote", id),
     admin ? supabase.from("v_ventas_admin").select("fecha,aves_vendidas,peso_pesado_lb,peso_vivo_ref_lb,peso_vivo_real,ingreso_usd,precio_usd_lb").eq("id_lote", id).eq("estado_venta", "Autorizada") : supabase.from("v_ventas_op").select("aves_vendidas").eq("id_lote", id).eq("estado_venta", "Autorizada"),
     supabase.from("pesaje_individual").select("peso_vivo_lb").eq("id_lote", id).eq("es_outlier", false),
     admin ? supabase.from("gastos_lote").select("categoria,monto").eq("id_lote", id) : Promise.resolve({ data: [] }),
     admin ? supabase.from("v_sanidad_admin").select("monto_usd").eq("id_lote", id) : Promise.resolve({ data: [] }),
+    cargarDatosLotes(supabase, [id], admin),
   ]);
 
   const conteoBajas = Number(resumen?.bajas ?? (bajas ?? []).length);
@@ -96,6 +102,8 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
     librasVendidasLb: librasVivasVendidas((ventasScore ?? []) as { peso_pesado_lb?: number | null; peso_vivo_ref_lb?: number | null }[]),
     avesVendidas: (ventasScore ?? []).reduce((s, v) => s + Number(v.aves_vendidas ?? 0), 0),
   }) : null;
+  const cerrado = lote.estado === "Cerrado";
+  const resumenLote = resumirLote(lote as unknown as Lote, hoy, datosLote, parametrosEtapaDesdeFilas(parametros ?? []));
   const usd = (valor: number | null) => (valor == null ? "—" : `$${valor.toLocaleString("es-SV", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   const lb = (valor: number | null) => (valor == null ? "—" : `${valor.toLocaleString("es-SV", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} lb`);
 
@@ -106,8 +114,17 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
       <section className="tarjeta min-w-0 p-4 sm:p-5"><div className="flex items-center justify-between"><div><p className="text-sm font-medium text-slate-600">Etapa y progreso</p><p className="mt-2 text-xl font-semibold tabular-nums">Día {etapa.dia} <span className="text-sm font-normal text-slate-500">de {etapa.diasObjetivo}</span></p></div><Scale className="text-indigo-700" size={21}/></div><p className="mt-1 text-sm font-medium text-indigo-800">{etapa.etapa} · faltan {etapa.faltan} días</p><div className="relative mt-4 flex h-3 overflow-visible rounded-full bg-slate-100" aria-label={`Progreso ${numero(etapa.avance)} por ciento`}>{etapa.tramos.map((tramo, i) => <span key={tramo.etapa} className={`h-full ${["bg-sky-300", "bg-indigo-300", "bg-violet-300", "bg-amber-300"][i]}`} style={{ width: `${tramo.ancho}%` }} />)}<span className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-indigo-700 shadow" style={{ left: `${etapa.avance}%` }}/></div><div className="mt-2 flex justify-between text-[10px] text-slate-500"><span>Preinicial</span><span>Inicial</span><span>Engorde</span><span>Finalizador</span></div><p className="mt-2 text-xs text-slate-600">{etapa.siguiente ? `Pasa a ${etapa.siguiente.etapa} en ${etapa.siguiente.enDias} días` : "Etapa final del ciclo"}</p></section>
       <TarjetaMetrica titulo="Ubicación y fechas" valor={<span className="text-xl">{lote.galpon || "Galpón sin asignar"}</span>} detalle={<span className="grid gap-1"><span className="inline-flex items-center gap-1.5"><CalendarDays size={14}/>Ingreso: {fechaCorta(lote.fecha_ingreso)}</span><span className="inline-flex items-center gap-1.5"><CalendarDays size={14}/>Sacrificio estimado: {fechaCorta(fechaSacrificio.toISOString().slice(0, 10))}</span></span>} icono={CalendarDays} tono="blue"/>
     </div>
+    {falloLote ? <p role="alert" className="aviso aviso-error">No se pudieron cargar las ventas y el alimento de este lote.</p> : <section className="tarjeta grid gap-4 lg:grid-cols-2 lg:gap-8">
+      <GrupoDatos titulo="Aves" datos={[["Vendidas", resumenLote.vendidas.toLocaleString("es-SV")], ["Viabilidad", `${numero(resumenLote.viabilidadPct)} %`, "de las iniciales"], ["Bajas", conteoBajas.toLocaleString("es-SV")]]} />
+      <GrupoDatos titulo="Alimento y peso" datos={datosAlimentoPeso(resumenLote, cerrado)} />
+    </section>}
     {costoLibra && <section className="tarjeta p-4 sm:p-5">
       <h2 className="text-base font-semibold text-gray-900">Inversión y costo por libra</h2>
+      {resumenLote.dinero && !falloLote && <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Ingresos</p><p className="text-2xl font-bold tabular-nums text-gray-900">{usd(resumenLote.dinero.ingresos)}</p><p className="text-xs text-gray-600">Ventas e ingresos extra autorizados</p></div>
+        <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Balance</p><p className="text-2xl font-bold tabular-nums text-gray-900">{resumenLote.dinero.balance < 0 ? "−" : ""}{usd(Math.abs(resumenLote.dinero.balance))}</p><p className="text-xs text-gray-600">Ingresos menos lo invertido</p></div>
+        <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Por cobrar</p><p className="text-2xl font-bold tabular-nums text-gray-900">{usd(resumenLote.dinero.porCobrar)}</p><p className="text-xs text-gray-600">Saldo pendiente</p></div>
+      </div>}
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Invertido hasta hoy</p><p className="text-2xl font-bold tabular-nums text-gray-900">{usd(costoLibra.invertido)}</p><p className="text-xs text-gray-600">Pollitos {usd(costoPollitosLote)} · {usd(costoPollitoPorAve(costoPollitosLote, Number(lote.aves_iniciales)))} por pollito</p></div>
         <div className="rounded-xl bg-gray-50 p-3"><p className="text-sm text-gray-700">Costo por libra hasta hoy</p><p className="text-2xl font-bold tabular-nums text-gray-900">{usd(costoLibra.costoLbHoy)}</p><p className="text-xs text-gray-600">{costoLibra.librasHoy == null ? "Registra un control de peso" : `Sobre ${lb(costoLibra.librasHoy)} en pie`}</p></div>
@@ -115,6 +132,7 @@ export default async function FichaLote({ params }: { params: Promise<{ id: stri
       </div>
     </section>}
     <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2"><GraficaCrecimiento datos={graficaPeso}/><GraficaConsumo datos={graficaConsumo}/></div>
+    {!cerrado && <div className="flex max-w-md"><BotonRegistrar lote={id} /></div>}
     <div className="max-w-md"><TarjetaScore score={datosScore.score} compacto/></div>
   </main>;
 }

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Bell, Bird, BookOpen, Calculator, ChartNoAxesCombined, CircleHelp, Ellipsis, Home, Layers, LogOut, Palette, Plus, Search, Send, ShieldCheck, ShoppingCart, TrendingUp, Wallet, Warehouse, type LucideIcon } from "lucide-react";
 import { salir } from "@/app/cuenta-inactiva/actions";
 import { gruposMas, principalActivo, type Principal } from "@/lib/nav-general";
+import { EVENTO_REGISTRAR } from "./BotonRegistrar";
 import { HojaRegistrar, type LoteMenu } from "./HojaRegistrar";
 import { RegistroActividad } from "./RegistroActividad";
 import { SincronizarTema } from "./SincronizarTema";
@@ -25,6 +26,12 @@ const ICONOS_LATERAL: Record<string, LucideIcon> = {
 export default function AppShell({ children, admin, esSuper = false, nombre, rol, lotesActivos }: { children: ReactNode; admin: boolean; esSuper?: boolean; nombre: string; rol: string; lotesActivos: LoteMenu[] }) {
   const pathname = usePathname();
   const [registrar, setRegistrar] = useState(false);
+  const [loteElegido, setLoteElegido] = useState("");
+  useEffect(() => {
+    const abrir = (e: Event) => { setLoteElegido((e as CustomEvent<string>).detail); setRegistrar(true); };
+    window.addEventListener(EVENTO_REGISTRAR, abrir);
+    return () => window.removeEventListener(EVENTO_REGISTRAR, abrir);
+  }, []);
   const lote = pathname.match(/^\/lotes\/([^/]+)/);
   const id = lote && lote[1] !== "nuevo" ? decodeURIComponent(lote[1]) : "";
   const base = `/lotes/${encodeURIComponent(id)}`;
@@ -82,6 +89,6 @@ export default function AppShell({ children, admin, esSuper = false, nombre, rol
       <button type="button" className="app-nav-link nav-registrar" aria-haspopup="dialog" onClick={() => setRegistrar(true)}><i><Plus size={26} strokeWidth={2.4} aria-hidden="true" /></i><span>Registrar</span></button>
       {barra.slice(2)}
     </nav>
-    <HojaRegistrar abierta={registrar} cerrar={() => setRegistrar(false)} lotes={lotesActivos} loteActual={id} admin={admin} />
+    <HojaRegistrar abierta={registrar} cerrar={() => { setRegistrar(false); setLoteElegido(""); }} lotes={lotesActivos} loteActual={loteElegido || id} admin={admin} />
   </div>;
 }
