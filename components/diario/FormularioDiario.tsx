@@ -2,7 +2,8 @@
 
 import { useActionState, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Aviso, Boton, Campo, CampoNumero, Tarjeta } from "@/components/ui";
+import { Aviso, Campo, CampoNumero } from "@/components/ui";
+import { PieFormulario, SelectorBotones, UNIDADES_PESO } from "@/components/ui/formulario";
 import { guardarDiario, type EstadoDiario } from "@/app/lotes/[id]/control/diario/actions";
 
 const inicial: EstadoDiario = {};
@@ -23,7 +24,7 @@ export function FormularioDiario({ idLote, hoy, idRegistro, activo, stock, tipoI
   const [tipo2, setTipo2] = useState<string>(tipos.find((t) => t !== tipoInicial) ?? "Inicial");
   const [cantidad2, setCantidad2] = useState("");
   const [consumo, setConsumo] = useState("");
-  const [unidad, setUnidad] = useState("lb");
+  const [unidad, setUnidad] = useState<"lb" | "g">("lb");
   const saldo2 = stock[tipo2] ?? 0;
   const saldo = stock[tipo] ?? 0;
   // Con dos alimentos, el consumo escrito es el TOTAL del día: al primero le toca lo que falta.
@@ -44,18 +45,18 @@ export function FormularioDiario({ idLote, hoy, idRegistro, activo, stock, tipoI
     }
     setVersion((v) => v + 1);
   }, [estado]);
-  return <Tarjeta>
-    <p>Anota el alimento consumido hoy. También puedes guardar una observación sin consumo.</p>
+  return <div>
+    <p className="mb-3">Anota el alimento consumido hoy. También puedes guardar una observación sin consumo.</p>
     {!activo && <Aviso>Este lote está cerrado. No se pueden agregar registros diarios.</Aviso>}
     {estado.error && <Aviso>{estado.error}</Aviso>}
     {estado.exito && <Aviso tipo="exito">{estado.exito}</Aviso>}
-    <form key={version} action={accion} className="rejilla-formulario">
+    <form key={version} action={accion} className="rejilla-formulario formulario-grande">
       <input type="hidden" name="id_lote" value={idLote} />
       <input type="hidden" name="id_registro" value={idActual} />
       <input type="hidden" name="id_operacion" value={idActual} />
       <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={hoy} max={hoy} required disabled={!activo} /></Campo>
-      <CampoNumero etiqueta="Consumo total del día" unidad="lb o g" name="consumo" type="number" min="0" step="any" value={consumo} onChange={(e) => setConsumo(e.target.value)} disabled={!activo} />
-      <div className="campo-completo"><Campo etiqueta="Unidad del consumo"><select name="unidad" value={unidad} onChange={(e) => setUnidad(e.target.value)}><option value="lb">Libras (lb)</option><option value="g">Gramos (g)</option></select></Campo></div>
+      <CampoNumero etiqueta="Consumo total del día" unidad={unidad} name="consumo" type="number" min="0" step="any" value={consumo} onChange={(e) => setConsumo(e.target.value)} disabled={!activo} />
+      <div className="campo-completo"><SelectorBotones etiqueta="Unidad del consumo" name="unidad" opciones={UNIDADES_PESO} valor={unidad} onCambio={setUnidad} disabled={!activo} /></div>
       <div className="campo-completo"><Campo etiqueta="Tipo de alimento"><select name="tipo_alimento" value={tipo} onChange={(e) => { const nuevo = e.target.value; setTipo(nuevo); if (nuevo === tipo2) setTipo2(tipos.find((t) => t !== nuevo) ?? "Inicial"); }}>{tipos.map((t) => <option key={t}>{t}</option>)}</select></Campo><p className="tabular-nums">En bodega: {saldo.toFixed(2)} lb ({(saldo / 100).toFixed(2)} bultos)</p></div>
       <div className="campo-completo rounded-xl border border-slate-200 p-4">
         <label className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" name="entregar_bodega" checked={entregar} onChange={(e) => setEntregar(e.target.checked)} disabled={!activo || sinCompra} />Entregar alimento desde bodega</label>
@@ -77,8 +78,8 @@ export function FormularioDiario({ idLote, hoy, idRegistro, activo, stock, tipoI
       <CampoNumero etiqueta="Temperatura mínima" unidad="°C" name="temp_min" type="number" min="0" max="50" step="any" disabled={!activo} />
       <CampoNumero etiqueta="Temperatura máxima" unidad="°C" name="temp_max" type="number" min="0" max="50" step="any" disabled={!activo} />
       <div className="campo-completo"><Campo etiqueta="Observación"><textarea name="obs" disabled={!activo} /></Campo></div>
-      <div className="campo-completo"><Boton type="submit" disabled={!activo || pendiente}>{pendiente ? "Guardando…" : "Guardar registro"}</Boton></div>
+      <PieFormulario titulo="Consumo del día" total={`${totalLb.toFixed(2)} lb`} detalle={mezcla ? `${parte1.toFixed(2)} lb de ${tipo} + ${(Number(cantidad2) || 0).toFixed(2)} lb de ${tipo2}` : tipo} boton={pendiente ? "Guardando…" : "Guardar"} disabled={!activo || pendiente} />
     </form>
     <div className="acciones"><Link className="boton boton-secundario" href={`/lotes/${encodeURIComponent(idLote)}/control/mortalidad`}>Registrar bajas</Link><Link className="boton boton-secundario" href={`/lotes/${encodeURIComponent(idLote)}/control/pesos`}>Pesar</Link></div>
-  </Tarjeta>;
+  </div>;
 }

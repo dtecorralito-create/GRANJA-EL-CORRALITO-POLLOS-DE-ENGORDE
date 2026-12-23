@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Aviso, Boton, Campo, CampoNumero, Chips, Tarjeta } from "@/components/ui";
+import { Aviso, Campo, CampoNumero, Chips, Tarjeta } from "@/components/ui";
+import { PieFormulario, SelectorBotones, UNIDADES_PESO } from "@/components/ui/formulario";
 import { IdOperacion } from "@/components/ui/IdOperacion";
 import { calcularMerma } from "@/lib/merma";
 import { leerListaPesos } from "@/lib/analisis-pesos";
@@ -11,6 +12,9 @@ import { calcularCobro, MODOS_COBRO, type ModoCobro } from "@/lib/venta-cobro";
 // Datos para precargar el formulario al corregir una venta anulada.
 export type VentaInicial = { origen: string; tipo: "Vivo" | "Procesado"; fecha: string; cliente: string; aves: number; pesoLb: number; pesosLb: number[]; vivoAveLb: number | null; precioLb: number; importe: number | null; envio: number; formaPago: string; telefono: string; lugar: string; obs: string; entregado: boolean };
 type Props = { action: (data: FormData) => void | Promise<void>; loteId: string; admin: boolean; fecha: string; idOperacion: string; precioInicial?: number; promedioPreventa: number | null; inicial?: VentaInicial | null };
+const TIPOS = [{ valor: "Vivo", texto: "🐔 Pollo vivo" }, { valor: "Procesado", texto: "🔪 Procesado" }] as const;
+const MODOS_PESO = [{ valor: "total", texto: "Peso total" }, { valor: "aves", texto: "Peso por ave" }] as const;
+const MODOS_CLIENTE = [{ valor: "ave", texto: "Por ave" }, { valor: "total", texto: "Total" }] as const;
 type FilaAve = { vivo: string; cliente: string };
 const moneda = (valor: number) => new Intl.NumberFormat("es-SV", { style: "currency", currency: "USD" }).format(valor);
 const num = (v: string) => { const n = Number(v.replace(",", ".")); return Number.isFinite(n) && n > 0 ? n : 0; };
@@ -69,35 +73,35 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
   };
   const campoCelda = "min-h-12 w-full min-w-24 rounded-lg border border-gray-300 bg-card px-2 text-base tabular-nums";
 
-  return <Tarjeta><h2>{ini ? "Corregir venta" : "Nueva venta"}</h2>{ini && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">La venta anterior quedó anulada. Revisa los datos, agrega lo que faltó (por ejemplo el envío) y guarda: se crea una venta nueva.</p>}<form action={action} className="rejilla-formulario venta-formulario">
+  return <Tarjeta><h2 className="mb-3">{ini ? "Corregir venta" : "Nueva venta"}</h2>{ini && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">La venta anterior quedó anulada. Revisa los datos, agrega lo que faltó (por ejemplo el envío) y guarda: se crea una venta nueva.</p>}<form action={action} className="rejilla-formulario formulario-grande">
     <input type="hidden" name="id_lote" value={loteId} /><IdOperacion valor={idOperacion} />
-    <fieldset className="grupo-chips campo-completo"><legend>¿Qué vendes?</legend><div className="chips">{(["Vivo", "Procesado"] as const).map((opcion) => <label className="chip-opcion" key={opcion}><input type="radio" name="tipo_producto" value={opcion} checked={tipo === opcion} onChange={() => setTipo(opcion)} /><span>{opcion === "Vivo" ? "🐔 Pollo vivo" : "🔪 Procesado"}</span></label>)}</div></fieldset>
+    <div className="campo-completo"><SelectorBotones etiqueta="¿Qué vendes?" name="tipo_producto" opciones={TIPOS} valor={tipo} onCambio={setTipo} /></div>
     <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={ini?.fecha ?? fecha} required /></Campo>
     <Campo etiqueta="Cliente (opcional)"><input name="cliente" placeholder="Consumidor final" defaultValue={ini?.cliente ?? ""} /></Campo>
-    <fieldset className="grupo-chips campo-completo"><legend>Unidad del peso</legend><div className="chips">{(["lb", "g"] as const).map((opcion) => <label className="chip-opcion" key={opcion}><input type="radio" name="unidad_peso" value={opcion} checked={unidad === opcion} onChange={() => setUnidad(opcion)} /><span>{opcion}</span></label>)}</div></fieldset>
+    <div className="campo-completo"><SelectorBotones etiqueta="Unidad del peso" name="unidad_peso" opciones={UNIDADES_PESO} valor={unidad} onCambio={setUnidad} /></div>
 
     {!procesado && <>
       <CampoNumero etiqueta="Aves vendidas" unidad="aves" name="aves" type="number" min="1" step="1" inputMode="numeric" value={aves} onChange={(e) => setAves(e.target.value)} required />
-      <fieldset className="grupo-chips"><legend>Cómo registrar el peso</legend><div className="chips">{(["total", "aves"] as const).map((opcion) => <label className="chip-opcion" key={opcion}><input type="radio" checked={modoPeso === opcion} onChange={() => setModoPeso(opcion)} /><span>{opcion === "total" ? "Peso total" : "Peso por ave"}</span></label>)}</div></fieldset>
+      <SelectorBotones etiqueta="Cómo registrar el peso" opciones={MODOS_PESO} valor={modoPeso} onCambio={setModoPeso} />
       {modoPeso === "total" ? <CampoNumero etiqueta="Peso entregado" unidad={unidad} name="peso_total" type="number" min="0.01" step="any" inputMode="decimal" value={peso} onChange={(e) => setPeso(e.target.value)} required /> : <div className="campo-completo rejilla-formulario">{Array.from({ length: Math.max(1, Math.min(Number(aves) || 1, 200)) }, (_, index) => <CampoNumero key={index} etiqueta={`Peso ave ${index + 1}`} unidad={unidad} name="peso_ave" type="number" min="0.01" step="any" inputMode="decimal" value={pesos[index] ?? ""} onChange={(e) => setPesos((actual) => Array.from({ length: Math.max(1, Math.min(Number(aves) || 1, 200)) }, (_, i) => i === index ? e.target.value : actual[i] ?? ""))} required />)}</div>}
       <input type="hidden" name="modo_peso" value={modoPeso} />
     </>}
 
     {procesado && <section className="campo-completo space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
       <h3 className="text-base font-semibold text-gray-900">Pollos de esta venta</h3>
-      <div className="chips" role="radiogroup" aria-label="Peso que llegó al cliente">{(["ave", "total"] as const).map((m) => <label className="chip-opcion" key={m}><input type="radio" checked={modoCliente === m} onChange={() => setModoCliente(m)} /><span>{m === "ave" ? "Peso al cliente por ave" : "Peso al cliente total"}</span></label>)}</div>
+      <SelectorBotones etiqueta="Peso que llegó al cliente" opciones={MODOS_CLIENTE} valor={modoCliente} onCambio={setModoCliente} />
       <div className="max-w-full overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="tabla-aves w-full text-sm">
           <thead><tr className="text-left text-gray-700"><th className="p-1">Ave</th><th className="p-1">Peso vivo ({unidad})</th>{modoCliente === "ave" && <th className="p-1">Llegó al cliente ({unidad})</th>}{modoCliente === "ave" && <th className="p-1 text-right">Merma</th>}<th /></tr></thead>
           <tbody>{filas.map((f, i) => {
             const v = aLb(num(f.vivo)); const cl = aLb(num(f.cliente));
             const m = v > 0 && cl > 0 ? ((v - cl) / v) * 100 : null;
             return <tr key={i}>
               <td className="p-1 font-semibold text-gray-900">#{i + 1}</td>
-              <td className="p-1"><input id={`ave-vivo-${i}`} aria-label={`Peso vivo ave ${i + 1}`} className={campoCelda} type="number" inputMode="decimal" min="0" step="any" value={f.vivo} onChange={(e) => cambiarFila(i, "vivo", e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (modoCliente === "ave") document.getElementById(`ave-cliente-${i}`)?.focus(); else agregarFila(); } }} /></td>
-              {modoCliente === "ave" && <td className="p-1"><input id={`ave-cliente-${i}`} aria-label={`Peso al cliente ave ${i + 1}`} className={campoCelda} type="number" inputMode="decimal" min="0" step="any" value={f.cliente} onChange={(e) => cambiarFila(i, "cliente", e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); agregarFila(); } }} /></td>}
-              {modoCliente === "ave" && <td className="p-1 text-right tabular-nums text-gray-800">{m === null ? "—" : `${m.toFixed(1)} %`}</td>}
-              <td className="p-1"><button type="button" aria-label={`Quitar ave ${i + 1}`} onClick={() => quitarFila(i)} className="min-h-11 min-w-11 rounded-lg text-red-700">✕</button></td>
+              <td className="p-1" data-etiqueta={`Peso vivo (${unidad})`}><input id={`ave-vivo-${i}`} aria-label={`Peso vivo ave ${i + 1}`} className={campoCelda} type="number" inputMode="decimal" min="0" step="any" value={f.vivo} onChange={(e) => cambiarFila(i, "vivo", e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (modoCliente === "ave") document.getElementById(`ave-cliente-${i}`)?.focus(); else agregarFila(); } }} /></td>
+              {modoCliente === "ave" && <td className="p-1" data-etiqueta={`Al cliente (${unidad})`}><input id={`ave-cliente-${i}`} aria-label={`Peso al cliente ave ${i + 1}`} className={campoCelda} type="number" inputMode="decimal" min="0" step="any" value={f.cliente} onChange={(e) => cambiarFila(i, "cliente", e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); agregarFila(); } }} /></td>}
+              {modoCliente === "ave" && <td className="merma-ave p-1 text-right tabular-nums text-gray-800" data-etiqueta="Merma">{m === null ? "—" : `${m.toFixed(1)} %`}</td>}
+              <td className="quitar-ave p-1"><button type="button" aria-label={`Quitar ave ${i + 1}`} onClick={() => quitarFila(i)} className="min-h-11 min-w-11 rounded-lg text-red-700">✕</button></td>
             </tr>;
           })}</tbody>
         </table>
@@ -117,7 +121,7 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
     </section>}
 
     {admin && <>
-      <fieldset className="grupo-chips campo-completo"><legend>Cómo cobras</legend><div className="chips">{MODOS_COBRO.map((m) => <label className="chip-opcion" key={m.valor}><input type="radio" name="modo_cobro" value={m.valor} checked={modoCobro === m.valor} onChange={() => setModoCobro(m.valor)} /><span>{m.texto}</span></label>)}</div></fieldset>
+      <div className="campo-completo"><SelectorBotones etiqueta="Cómo cobras" name="modo_cobro" opciones={MODOS_COBRO} valor={modoCobro} onCambio={setModoCobro} /></div>
       {modoCobro === "libra" && <CampoNumero etiqueta="Precio por libra" unidad="USD/lb" name="precio" type="number" min="0.01" step="0.01" inputMode="decimal" value={precio} onChange={(e) => setPrecio(e.target.value)} required />}
       {modoCobro === "importe" && <CampoNumero etiqueta="Importe total cobrado" unidad="USD" name="importe_total" type="number" min="0.01" step="0.01" inputMode="decimal" value={importe} onChange={(e) => setImporte(e.target.value)} required />}
       <CampoNumero etiqueta="Envío (opcional)" unidad="USD" name="envio" type="number" min="0" step="0.01" inputMode="decimal" value={envio} onChange={(e) => setEnvio(e.target.value)} placeholder="0.00" />
@@ -133,6 +137,6 @@ export function FormularioVenta({ action, loteId, admin, fecha, idOperacion, pre
     {admin && <section className="campo-completo" aria-live="polite"><h3>Total a cobrar</h3><p className="kpi-grande">{moneda(cobro.total + envioNum)}</p>{envioNum > 0 && <p className="tabular-nums">Pollo {moneda(cobro.total)} + envío {moneda(envioNum)}</p>}<p>{pesoLb.toFixed(2)} lb · {Math.round(pesoLb * GRAMOS_POR_LIBRA)} g{procesado ? ` · ${avesProc} aves` : ""}</p><p><strong>Precio promedio: {pesoLb > 0 ? `$${cobro.precioLb.toFixed(4)} por lb` : "escribe el peso"}</strong>{modoCobro === "pollo" && avesNum > 0 ? ` · ${avesNum} pollos × $${(Number(precioPollo) || 0).toFixed(2)}` : ""}</p>
       {!procesado ? <Aviso tipo="exito">Pollo vivo: el cliente pesa el mismo pollo vivo, no hay merma.</Aviso> : totalVivo > 0 && pesoLb > 0 ? <div><p>Peso vivo: {totalVivo.toFixed(2)} lb · Merma: {Number(merma.mermaLb).toFixed(2)} lb ({Number(merma.mermaG).toFixed(0)} g), {Number(merma.mermaPct).toFixed(1)}% · Rendimiento: {Number(merma.rendimientoPct).toFixed(1)}%</p><p><span className={`semaforo semaforo-${semaforo.toLowerCase()}`}>{semaforo}</span></p></div> : <Aviso tipo="exito">Escribe el peso vivo y el peso al cliente para ver la merma.</Aviso>}
     </section>}
-    <div className="campo-completo venta-formulario-pie"><Boton className="w-full" type="submit" disabled={procesado && (avesProc === 0 || faltanPesos)}>Guardar venta</Boton></div>
+    <PieFormulario titulo={admin ? "Total a cobrar" : "Peso de la venta"} total={admin ? moneda(cobro.total + envioNum) : `${pesoLb.toFixed(2)} lb`} detalle={`${avesNum} ${avesNum === 1 ? "ave" : "aves"}${admin ? ` · ${pesoLb.toFixed(2)} lb` : ""}`} boton="Guardar venta" disabled={procesado && (avesProc === 0 || faltanPesos)} />
   </form></Tarjeta>;
 }

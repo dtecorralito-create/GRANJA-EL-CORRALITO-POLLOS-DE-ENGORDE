@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Aviso, Boton, Campo, CampoNumero, Semaforo, Tarjeta } from "@/components/ui";
+import { Aviso, Campo, CampoNumero, Semaforo, Tarjeta } from "@/components/ui";
+import { PieFormulario, SelectorBotones, UNIDADES_PESO } from "@/components/ui/formulario";
 import { calcularControl, calcularIndicadoresControl, pesoDeCurva, type PuntoCurva } from "@/lib/peso-control";
 import { guardarControlPeso } from "@/app/lotes/[id]/control/pesos/actions";
 import GraficaPeso from "@/app/lotes/[id]/resumen/GraficaPeso";
@@ -56,6 +57,7 @@ export default function ControlPesoForm(props: Props) {
     verde: props.verde,
     rojo: props.rojo,
   }), [fecha, muestra, pesoTotal, unidad, props]);
+  const hayPeso = Number(pesoTotal) > 0 && Number(muestra) > 0;
   const fueraDeRango = calculado && calculo.desviacion != null && Math.abs(calculo.desviacion) > 50;
   const controlesOrdenados = [...props.controles].sort((a, b) => a.fecha.localeCompare(b.fecha));
   const edades = [...new Set([...props.curva.map((p) => p.edad_dias), ...controlesOrdenados.map((c) => Number(c.edad_dias ?? 0))])].sort((a, b) => a - b);
@@ -74,15 +76,15 @@ export default function ControlPesoForm(props: Props) {
     {props.error && <Aviso>{props.error}</Aviso>}
     <Tarjeta>
       <h2 className="mb-4 text-xl font-semibold">Registrar muestra semanal</h2>
-      <form action={guardarControlPeso} className="space-y-4">
+      <form action={guardarControlPeso} className="formulario-grande space-y-4">
         <input type="hidden" name="id_lote" value={props.idLote} />
         <input type="hidden" name="id_control" value={props.idControl} />
         <Campo etiqueta="Fecha"><input className="w-full text-base" name="fecha" type="date" value={fecha} max={props.fechaHoy} onChange={(e) => setFecha(e.target.value)} required /></Campo>
         <CampoNumero etiqueta="Aves de la muestra" unidad="aves" name="aves_muestra" type="number" min="1" step="1" inputMode="numeric" value={muestra} onChange={(e) => setMuestra(e.target.value)} required />
         <CampoNumero etiqueta="Peso total de la muestra" unidad={unidad} name="peso_total" type="number" min="0" step="any" inputMode="decimal" value={pesoTotal} onChange={(e) => { setPesoTotal(e.target.value); setCalculado(true); }} required />
-        <Campo etiqueta="Unidad del peso total"><select name="unidad" value={unidad} onChange={(e) => setUnidad(e.target.value as "lb" | "g")} className="w-full text-base"><option value="lb">Libras (lb)</option><option value="g">Gramos (g)</option></select></Campo>
+        <SelectorBotones etiqueta="Unidad del peso total" name="unidad" opciones={UNIDADES_PESO} valor={unidad} onCambio={setUnidad} />
         <Campo etiqueta="Observación (opcional)"><textarea name="obs" rows={2} className="w-full text-base" /></Campo>
-        {calculado && Number(pesoTotal) > 0 && Number(muestra) > 0 && <section aria-live="polite" className="rounded-lg border p-4">
+        {calculado && hayPeso && <section aria-live="polite" className="rounded-lg border p-4">
           <p className="font-semibold">Promedio: {fmtPeso(calculo.promedio)}</p>
           <p>Curva para día {calculo.edad}: {calculo.esperado > 0 ? fmtPeso(calculo.esperado) : "sin referencia"}</p>
           <p>Desviación: {calculo.desviacion == null ? "sin datos" : `${calculo.desviacion > 0 ? "+" : ""}${calculo.desviacion.toFixed(1)}%`}</p>
@@ -92,7 +94,7 @@ export default function ControlPesoForm(props: Props) {
           <Aviso>El promedio se desvía más del 50% de la curva. Revisa la unidad y el peso total antes de guardar.</Aviso>
           <label className="flex min-h-12 items-center gap-3 text-base"><input name="confirmado" type="checkbox" value="si" checked={confirmado} onChange={(e) => setConfirmado(e.target.checked)} required />Sí, revisé la unidad y la muestra</label>
         </div>}
-        <Boton type="submit" className="min-h-12 w-full" disabled={fueraDeRango && !confirmado}>Guardar control de peso</Boton>
+        <PieFormulario titulo="Promedio por ave" total={hayPeso ? `${calculo.promedio.toFixed(2)} lb` : "—"} detalle={hayPeso ? `${Math.round(calculo.promedio * 453.59237).toLocaleString("es-SV")} g${calculo.desviacion == null ? "" : ` · ${calculo.desviacion > 0 ? "+" : ""}${calculo.desviacion.toFixed(1)}% de la curva`}` : "Escribe el peso total"} boton="Guardar peso" disabled={fueraDeRango && !confirmado} />
       </form>
     </Tarjeta>
 

@@ -1,15 +1,12 @@
 .formulario { display: grid; gap: 1rem; }
-.formulario input, .formulario textarea { font-size: 1rem; }
 .unidad { display: flex; align-items: center; gap: .7rem; }
 .unidad input { width: 100%; min-width: 0; }
 .unidad > span { flex: 0 0 auto; color: var(--color-gray-600); font-weight: 700; }
 .motivos, .pesos { border: 1px solid var(--color-gray-300); border-radius: 12px; padding: .85rem; margin: 0; min-width: 0; }
 .motivos > div { display: flex; flex-wrap: wrap; gap: .5rem; }
-.motivos label, .unidades label { min-height: 44px; display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--color-gray-300); border-radius: 999px; padding: .45rem .7rem; }
-.motivos input, .unidades input { width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }
+.motivos label { min-height: 52px; flex: 1 1 8rem; min-width: 0; line-height: 1.2; display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--color-gray-300); border-radius: 12px; padding: .45rem .7rem; cursor: pointer; }
+.motivos label:has(input:checked) { border-color: var(--primary); background: var(--color-emerald-50); font-weight: 700; }
+.motivos input { width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }
 .pesos { display: grid; gap: .7rem; }
 .pesos p { margin: 0; }
-.unidades { display: flex; gap: .5rem; }
-.resultado { display: grid; gap: .2rem; background: var(--color-emerald-50); border-radius: 12px; padding: 1rem; }
-.resultado strong { font-size: 1.15rem; }
-@media (min-width: 700px) { .formulario { grid-template-columns: 1fr 1fr; } .motivos, .pesos, .formulario > :nth-last-child(3), .formulario > :nth-last-child(2), .formulario > button { grid-column: 1 / -1; } }
+@media (min-width: 700px) { .formulario { grid-template-columns: 1fr 1fr; } .motivos, .pesos, .formulario > :nth-last-child(2) { grid-column: 1 / -1; } }
